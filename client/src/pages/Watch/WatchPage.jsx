@@ -1,5 +1,5 @@
 import { formatCount, formatRelease } from '../../utils/titleMetadata';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 import './WatchPage.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -7,7 +7,7 @@ import { getEpisodesBySeason, getVideoById } from '../../services/serviceAPI';
 import { convertRuntime } from '../../utils/DurationUtils';
 import { getEntry, isLongVideo, isShortVideo, parsePlayerMessage, recordProgress, resumeGuard } from '../../utils/watchHistory';
 import WatchPageRelated from './components/WatchPageRelated';
-import { FaExclamationTriangle, FaFilm, FaPlay, FaStar, FaArrowLeft, FaChevronDown, FaChevronUp } from 'react-icons/fa';
+import { FaExclamationTriangle, FaFilm, FaPlay, FaStar, FaArrowLeft, FaHome, FaChevronDown, FaChevronUp } from 'react-icons/fa';
 import LoadingState from '../../components/LoadingState';
 import EmptyState from '../../components/EmptyState';
 import { SkeletonGrid } from '../../components/Skeletons';
@@ -90,13 +90,14 @@ const WatchTitle = ({ id, category }) => {
             setGenres(data.genres);
 
             if (isSeries) {
-                const saved = localStorage.getItem(`progress_${id}`);
-                if (saved) {
-                    const { season, episode } = JSON.parse(saved);
-
-                    setSeason(season);
-                    setEpisode(episode);
-                }
+                try {
+                    const saved = JSON.parse(localStorage.getItem(`progress_${id}`));
+                    if (Number.isInteger(saved?.season) && saved.season > 0 &&
+                        Number.isInteger(saved.episode) && saved.episode > 0) {
+                        setSeason(saved.season);
+                        setEpisode(saved.episode);
+                    }
+                } catch { /* Keep S1 E1 when the bookmark is unreadable. */ }
             }
 
             setLoading(false);
@@ -387,7 +388,10 @@ const WatchTitle = ({ id, category }) => {
     return (
         <main className='watch-page'>
             <div className='watch-topbar'>
-                <button className='back-btn' onClick={goToDetails}><FaArrowLeft aria-hidden="true" /> Back to details</button>
+                <nav className="watch-nav" aria-label="Watch navigation">
+                    <button className='back-btn' onClick={goToDetails}><FaArrowLeft aria-hidden="true" /> Back to details</button>
+                    <Link className="back-btn" to="/"><FaHome aria-hidden="true" /> Home</Link>
+                </nav>
                 {isSeries && <span className="watch-label" title={episodeLabel}>{episodeLabel}</span>}
                 <div className='watch-tools'>
                     <div className='server-switch' role='group' aria-label='Video server'>
