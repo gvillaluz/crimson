@@ -22,8 +22,8 @@
   gap: .5rem;
   min-height: 44px;
   padding: 0 1rem;
-  color: var(--text-on-accent);
-  font-weight: 700;
+  color: #fff;
+  font-weight: 800;
   border: 1px solid rgba(255,255,255,.14);
   border-radius: 12px;
   background: linear-gradient(135deg, var(--accent-deep), var(--accent-strong) 55%, var(--accent));

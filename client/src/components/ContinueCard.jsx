@@ -44,7 +44,7 @@ const ContinueCard = ({ entry, onRemove }) => {
         >
             <div className="continue-poster">
                 {entry.poster_path
-                    ? <img src={`https://image.tmdb.org/t/p/w200${entry.poster_path}`} alt="" id="poster" loading="lazy" />
+                    ? <img src={`https://image.tmdb.org/t/p/w200${entry.poster_path}`} alt="" className="poster" loading="lazy" />
                     : <div className="continue-no-poster" aria-hidden="true" />}
                 <span className="continue-play" aria-hidden="true"><FaPlay /></span>
                 <div className="continue-bar" role="presentation">
@@ -60,7 +60,7 @@ const ContinueCard = ({ entry, onRemove }) => {
                 <FaTimes aria-hidden="true" />
             </button>
             <div className="movie-details">
-                <h4>{entry.title}</h4>
+                <span className="card-title" title={entry.title}>{entry.title}</span>
                 <div className="movie-meta">
                     <span>{subtitle}</span>
                     <span>{timeLeft(entry)}</span>

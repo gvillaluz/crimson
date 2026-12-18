@@ -25,7 +25,6 @@ const RecommendationRow = ({ seed, media = "" }) => {
         <section className="home-section">
             <div className="section-heading">
                 <div>
-                    <span className="eyebrow">{fromFavorite ? "From your favorites" : "Picked for you"}</span>
                     <h2>{title}</h2>
                 </div>
             </div>
@@ -33,7 +32,7 @@ const RecommendationRow = ({ seed, media = "" }) => {
                 <SkeletonGrid className="skeleton-row" count={8} label={`Loading picks like ${seed.title}...`} />
             ) : (
                 <ScrollRow label={title}>
-                    {items.slice(0, 20).map((content) => <MovieCard key={content.id} content={content} />)}
+                    {items.slice(0, 20).map((content) => <MovieCard key={content.id} content={content} showType={false} />)}
                 </ScrollRow>
             )}
         </section>

@@ -47,7 +47,7 @@ const MovieList = ({ type, filters = NO_FILTERS }) => {
         return () => observer.disconnect();
     }, [canAutoLoad, loadMore, items.length]);
 
-    const heading = query ? `Search Results for '${query}'` : `Browse all ${type === "movies" ? "movies" : "TV series"}`;
+    const heading = query ? `Results for '${query}'` : `Browse all ${type === "movies" ? "movies" : "TV series"}`;
 
     let body;
     if (loading) {
@@ -82,7 +82,7 @@ const MovieList = ({ type, filters = NO_FILTERS }) => {
         body = (
             <>
                 <div className="movie-list">
-                    {items.map((content) => <MovieCard key={content.id} content={content} />)}
+                    {items.map((content) => <MovieCard key={content.id} content={content} showType={false} />)}
                 </div>
                 <div className="list-footer">
                     {loadingMore && <SkeletonGrid count={10} label={`Loading more ${type}...`} />}

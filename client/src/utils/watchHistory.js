@@ -1,3 +1,5 @@
+import { SERVERS } from "./videoPlayers.js";
+
 /*
  * "Continue watching" storage.
  *
@@ -17,7 +19,7 @@ const SHORT_VIDEO_RATIO = 0.6; // under this share of the real runtime, the vide
 const MIN_REAL_VIDEO_SECONDS = 60;
 
 // Embed origins we trust progress events from
-export const PLAYER_ORIGINS = ["https://vidlink.pro", "https://vsembed.ru", "https://player.vidzee.wtf"];
+export const PLAYER_ORIGINS = SERVERS.map(server => server.origin);
 
 const readList = (key) => {
     try {
@@ -101,18 +103,30 @@ export const isShortVideo = (durationSeconds, runtimeMinutes) =>
     runtimeMinutes > 0 &&
     durationSeconds < runtimeMinutes * 60 * SHORT_VIDEO_RATIO;
 
+export const isLongVideo = (durationSeconds, runtimeMinutes) =>
+    runtimeMinutes > 0 && durationSeconds > runtimeMinutes * 60 * 1.5 &&
+    durationSeconds > (runtimeMinutes + 10) * 60;
+
+// Ignore startup progress from a player that ignored the resume request.
+// Once it reaches the bookmark, intentional seeks can be saved again.
+export function resumeGuard(entry, category, season, episode) {
+    let pending = entry?.time ?? 0;
+    return (msg) => {
+        if (!pending || (category === 'tv' && (entry.season !== (msg.season ?? season) ||
+            entry.episode !== (msg.episode ?? episode)))) return true;
+        if (msg.time < pending && !msg.ended) return false;
+        pending = 0;
+        return true;
+    };
+}
+
 const toNumber = (value) => {
     if (value === null || value === "") return undefined;
     const n = Number(value);
     return Number.isFinite(n) ? n : undefined;
 };
 
-/**
- * Normalise a window "message" event from an embed provider.
- * Returns null for anything that isn't a trusted player progress event.
- *   VidLink and VidZee (same shape): { type: "PLAYER_EVENT", data: { event, currentTime, duration, mtmdbId, mediaType, season, episode } }
- *   vsembed:   { type: "PLAYER_EVENT", data: { player_status, player_progress, player_duration, player_info: {...} } }
- */
+// Vidora and VidLink wrap progress in PLAYER_EVENT. VidRift posts a flat event every five seconds.
 export const parsePlayerMessage = (event) => {
     if (!PLAYER_ORIGINS.includes(event.origin)) return null;
 
@@ -120,31 +134,24 @@ export const parsePlayerMessage = (event) => {
     if (typeof msg === "string") {
         try { msg = JSON.parse(msg); } catch { return null; }
     }
-    if (!msg || typeof msg !== "object") return null;
 
-    if (msg.type !== "PLAYER_EVENT" || typeof msg.data !== "object" || !msg.data) return null;
+    const server = SERVERS.find(s => s.origin === event.origin);
+    const isRift = server.id === 'vidrift';
+    if (msg?.type !== (isRift ? 'vidrift:progress' : 'PLAYER_EVENT')) return null;
+    const d = isRift ? msg : msg.data;
+    if (!d || typeof d !== 'object') return null;
 
-    const d = msg.data;
-    if (d.player_status !== undefined) {
-        const info = d.player_info ?? {};
-        return {
-            tmdbId: info.tmdb ?? info.tmdbId,
-            mediaType: info.mediaType,
-            season: toNumber(info.season),
-            episode: toNumber(info.episode),
-            time: toNumber(d.player_progress),
-            duration: toNumber(d.player_duration),
-            ended: d.player_status === "completed",
-        };
-    }
+    const time = toNumber(d.currentTime);
+    const duration = toNumber(d.duration);
+    if (!(time >= 0) || !(duration > 0)) return null;
 
     return {
-        tmdbId: d.mtmdbId ?? d.tmdbId ?? d.id,
+        tmdbId: server.id === 'vidlink' ? d.mtmdbId ?? d.tmdbId ?? d.id : d.tmdbId,
         mediaType: d.mediaType,
         season: toNumber(d.season),
         episode: toNumber(d.episode),
-        time: toNumber(d.currentTime),
-        duration: toNumber(d.duration),
-        ended: d.event === "ended",
+        time,
+        duration,
+        ended: d.event === 'ended',
     };
 };

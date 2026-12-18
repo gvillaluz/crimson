@@ -1,25 +1,24 @@
+import { formatCount, formatRelease } from '../../utils/titleMetadata';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 import './WatchPage.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getEpisodesBySeason, getVideoById } from '../../services/serviceAPI';
 import { convertRuntime } from '../../utils/DurationUtils';
-import { getEntry, isShortVideo, parsePlayerMessage, recordProgress } from '../../utils/watchHistory';
+import { getEntry, isLongVideo, isShortVideo, parsePlayerMessage, recordProgress, resumeGuard } from '../../utils/watchHistory';
 import WatchPageRelated from './components/WatchPageRelated';
-import { FaExclamationTriangle, FaFilm, FaPlay } from 'react-icons/fa';
+import { FaExclamationTriangle, FaFilm, FaPlay, FaStar, FaArrowLeft, FaChevronDown, FaChevronUp } from 'react-icons/fa';
 import LoadingState from '../../components/LoadingState';
 import EmptyState from '../../components/EmptyState';
 import { SkeletonGrid } from '../../components/Skeletons';
-
-// Embed providers. Not every title exists on every provider, so the viewer can switch.
-const SERVERS = [
-    { id: 'vidlink', label: 'Server 1' },
-    { id: 'vidzee', label: 'Server 2' },
-    { id: 'vsembed', label: 'Server 3' },
-];
+import { createPlayer, getServer, SERVERS } from '../../utils/videoPlayers';
 
 const WatchPage = () => {
     const { id, category } = useParams();
+    return <WatchTitle key={category + id} id={id} category={category} />;
+};
+
+const WatchTitle = ({ id, category }) => {
     const navigate = useNavigate();
     const { goBack, backStack } = useAppNavigation();
     const [detail, setDetail] = useState();
@@ -32,15 +31,19 @@ const WatchPage = () => {
     const [reloadKey, setReloadKey] = useState(0);
     const [isOpen, setIsOpen] = useState(false);
     const [isOpenOverview, setIsOpenOverview] = useState(false);
-    // null = automatic (see below); otherwise the server the viewer picked last
-    const [server, setServer] = useState(() => {
+    const [selection, setSelection] = useState(() => {
         try {
-            const saved = localStorage.getItem('player_server');
-            return SERVERS.some(s => s.id === saved) ? saved : null;
+            return localStorage.getItem('player_server');
         } catch {
             return null;
         }
     });
+    const server = getServer(selection);
+
+    const [approvedTitle, setApprovedTitle] = useState(null);
+    const titleKey = `${category}/${id}`;
+    const isVidLink = server.id === 'vidlink';
+    const needsApproval = isVidLink && approvedTitle !== titleKey;
 
     const isSeries = category === 'tv' ? true : false;
 
@@ -48,12 +51,27 @@ const WatchPage = () => {
     const lastSavedRef = useRef(0);
     // Incomplete videos: providers sometimes serve a cut-off copy, and a reload often gets the full one
     const [playerAttempt, setPlayerAttempt] = useState(0);
-    const [videoIncomplete, setVideoIncomplete] = useState(false);
+    const [notice, setNotice] = useState('');
+    const startupTimer = useRef(null);
     const retriedRef = useRef(false);
     const reloadingRef = useRef(false);
-    // Where this title was left off. Read once per title so saving progress while watching
-    // never changes the player URL (that would reload the video).
-    const resume = useMemo(() => getEntry(id, category), [id, category]);
+    // Snapshot the saved position on a switch. Progress writes must not reload the iframe.
+    const player = useMemo(() => {
+        const entry = getEntry(id, category);
+        return {
+            ...createPlayer(server, { id, category, season, episode }, entry),
+            canSave: resumeGuard(entry, category, season, episode),
+        };
+    }, [server, id, category, season, episode]);
+
+    useEffect(() => {
+        if (loading || loadError || needsApproval) return;
+        // Cross-origin players don't reliably expose failures. A paused viewer can ignore this.
+        startupTimer.current = setTimeout(() => {
+            setNotice(current => current || 'Having trouble starting the video?');
+        }, 22000);
+        return () => clearTimeout(startupTimer.current);
+    }, [loading, loadError, needsApproval, player, playerAttempt]);
 
     useEffect(() => {
         const loadMovieDetail = async () => {
@@ -85,9 +103,10 @@ const WatchPage = () => {
         }
 
         loadMovieDetail();
-    }, [id, category, reloadKey]);
+    }, [id, category, isSeries, reloadKey]);
 
     useEffect(() => {
+        let cancelled = false;
         const getEpisodes = async () => {
             if (isSeries) {
                 setEpisodes(null);
@@ -104,34 +123,41 @@ const WatchPage = () => {
                             vidsrcEpisode: index + 1
                         }));
 
-                    setEpisodes(episodeList);
+                    if (!cancelled) setEpisodes(episodeList);
                 } catch {
-                    setEpisodes([]);
+                    if (!cancelled) setEpisodes([]);
                 }
             }
         }
 
         getEpisodes();
-    }, [season, isSeries]);
+        return () => { cancelled = true; };
+    }, [id, season, isSeries]);
 
     // Save how far the viewer got, from the progress events the embedded player posts to this page
     useEffect(() => {
         const onMessage = (event) => {
-            // Origins are whitelisted in parsePlayerMessage. Not checking event.source because
-            // some players post from a frame nested inside the iframe.
-            if (!playerRef.current) return;
+            if (!playerRef.current || event.source !== playerRef.current.contentWindow ||
+                event.origin !== server.origin) return;
+            player.onMessage?.(event.data, event.source);
             const msg = parsePlayerMessage(event);
-            if (!msg || (msg.tmdbId !== undefined && String(msg.tmdbId) !== String(id))) return;
+            if (!msg || String(msg.tmdbId) !== id || msg.mediaType !== category) return;
             if (reloadingRef.current) return;
 
             const sameSeason = (msg.season ?? season) === season;
             const runtime = isSeries
-                ? (sameSeason ? episodes?.find(ep => ep.episode_number === (msg.episode ?? episode))?.runtime : undefined)
+                ? (sameSeason ? episodes?.find(ep => ep.episode_number === (msg.episode ?? episode))?.runtime
+                    ?? detail?.episode_run_time?.[0] : undefined)
                 : detail?.runtime;
 
+            if (isLongVideo(msg.duration, runtime)) {
+                clearTimeout(startupTimer.current);
+                setNotice('This video is much longer than expected. It may be the wrong title. Progress is paused.');
+                return;
+            }
             if (isShortVideo(msg.duration, runtime)) {
                 if (retriedRef.current) {
-                    setVideoIncomplete(true);
+                    setNotice(`${server.label} only has an incomplete copy of this video right now.`);
                 } else {
                     retriedRef.current = true;
                     reloadingRef.current = true;
@@ -140,11 +166,15 @@ const WatchPage = () => {
                 // Never save progress from a cut-off copy: it would overwrite the real position
                 return;
             }
-            if (msg.duration > 0) setVideoIncomplete(false);
+            if (msg.time > 0) {
+                clearTimeout(startupTimer.current);
+                setNotice('');
+            }
+            if (!player.canSave(msg)) return;
 
-            // Players report many times a second; save every few seconds, and always on the end
+            // VidRift already spaces updates five seconds apart. Throttle Vidora and VidLink.
             const now = Date.now();
-            if (!msg.ended && now - lastSavedRef.current < 5000) return;
+            if (server.id !== 'vidrift' && !msg.ended && now - lastSavedRef.current < 5000) return;
             lastSavedRef.current = now;
 
             recordProgress({
@@ -162,7 +192,7 @@ const WatchPage = () => {
 
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);
-    }, [id, category, isSeries, detail, season, episode, episodes]);
+    }, [id, category, isSeries, detail, season, episode, episodes, server, player]);
 
     // Bring the playing episode into view inside the list (without scrolling the page)
     useEffect(() => {
@@ -186,6 +216,7 @@ const WatchPage = () => {
     }
 
     const handleSeasonChange = (selectedSeason) => {
+        if (selectedSeason !== season) setEpisodes(null);
         setSeason(selectedSeason);
         setEpisode(1);
         localStorage.setItem(`progress_${id}`, JSON.stringify({
@@ -194,52 +225,28 @@ const WatchPage = () => {
         }));
     }
 
-    // VidLink is the default. Anime (a Japanese-language animated series, the same rule as the Anime rows)
-    // opens on VidZee instead: VidLink fails to show subtitles on some anime episodes. The trade-off is that
-    // VidZee's anime source is a single fixed 720p stream with no quality menu. A server the viewer picked
-    // by hand always wins. VidFast was replaced by VidZee (no anime route); vsembed is not reliable for anime.
-    const isAnime = isSeries && detail?.original_language === 'ja' && !!genres?.some(g => g.id === 16);
-    const activeServer = server ?? (isAnime ? 'vidzee' : 'vidlink');
-    const activeServerIndex = SERVERS.findIndex(s => s.id === activeServer);
-    const nextServer = SERVERS[(activeServerIndex + 1) % SERVERS.length];
+    const nextServer = server === SERVERS[0] ? SERVERS[1] : SERVERS[0];
 
     // Each title, episode and server gets its own reload attempt
     useEffect(() => {
+        lastSavedRef.current = 0;
         retriedRef.current = false;
         reloadingRef.current = false;
-        setVideoIncomplete(false);
-    }, [id, category, season, episode, activeServer]);
+        setNotice('');
+    }, [id, category, season, episode, server]);
 
-    const handleServerChange = (selected) => {
-        setServer(selected);
+    const rememberServer = (selected) => {
         try {
-            localStorage.setItem('player_server', selected);
+            localStorage.setItem('player_server', selected.id);
         } catch { /* storage unavailable: the choice just won't persist */ }
     };
 
-    // Pick up where the viewer left off (only for the episode they were actually watching)
-    const resumeAt = resume && (!isSeries || (resume.season === season && resume.episode === episode))
-        ? Math.floor(resume.time)
-        : 0;
-    const startAt = resumeAt > 0 ? `&startAt=${resumeAt}` : '';
-
-    // Only providers that serve their own player are used. Wrappers such as VidCore and Videasy
-    // nest the real player in a sandboxed iframe, which the player detects and refuses to run in.
-    // VidLink shows its controls (and a CC button) on any mouse movement;
-    // vsembed is the original provider, kept as the last resort: its controls often never appear.
-    // VidZee takes no URL options: it always autoplays and ignores autoplay / start-position parameters
-    // (all tested). It remembers the viewer's position itself, per browser.
-    const videoSourceLink = activeServer === 'vidzee'
-        ? (isSeries
-            ? `https://player.vidzee.wtf/embed/tv/${id}/${season}/${episode}`
-            : `https://player.vidzee.wtf/embed/movie/${id}`)
-        : activeServer === 'vsembed'
-        ? (isSeries
-            ? `https://vsembed.ru/embed/tv/${id}/${season}/${episode}?ds_lang=en${startAt}`
-            : `https://vsembed.ru/embed/movie/${id}?ds_lang=en${startAt}`)
-        : (isSeries
-            ? `https://vidlink.pro/tv/${id}/${season}/${episode}?autoplay=false&nextbutton=true${startAt}`
-            : `https://vidlink.pro/movie/${id}?autoplay=false${startAt}`);
+    const handleServerChange = (selected, remember = true) => {
+        if (selected === server) return;
+        setApprovedTitle(null);
+        setSelection(selected.id);
+        if (remember && selected.id !== 'vidlink') rememberServer(selected);
+    };
 
     // Go to this title's details page. history -1 is unreliable here: the embedded player
     // adds its own history entries, so "back" would just step through its episodes.
@@ -266,16 +273,16 @@ const WatchPage = () => {
         const meta = isSeries
             ? [
                 detail.first_air_date && `${detail.first_air_date.split('-')[0]}${detail.last_air_date ? `-${detail.last_air_date.split('-')[0]}` : ''}`,
-                detail.number_of_seasons && `${detail.number_of_seasons} Seasons`,
+                formatCount(detail.number_of_seasons, 'season'),
                 origin,
             ]
-            : [detail.release_date, detail.runtime ? convertRuntime(detail.runtime) : null, origin];
+            : [formatRelease(detail.release_date), detail.runtime ? convertRuntime(detail.runtime) : null, origin];
 
         return (
             <div className='watch-info'>
                 <div className='title-and-ratings'>
                     <h1>{title}</h1>
-                    {detail.vote_average > 0 && <p className='rating'>{`⭐ ${detail.vote_average.toFixed(1)}`}</p>}
+                    {detail.vote_average > 0 && <p className="rating"><FaStar aria-label="Rating" /> {detail.vote_average.toFixed(1)}</p>}
                 </div>
                 <p className='sub-detail'>{meta.filter(Boolean).join(' | ')}</p>
                 {genres?.length > 0 && (
@@ -295,7 +302,7 @@ const WatchPage = () => {
                             onClick={() => setIsOpenOverview(!isOpenOverview)}
                             aria-expanded={isOpenOverview}
                         >
-                            {isOpenOverview ? 'Show less ▲' : 'Show more ▼'}
+                            {isOpenOverview ? <>Show less <FaChevronUp aria-hidden="true" /></> : <>Show more <FaChevronDown aria-hidden="true" /></>}
                         </button>
                     </>
                 )}
@@ -303,14 +310,17 @@ const WatchPage = () => {
         );
     })();
 
+    const currentEpisode = episodes?.find(ep => ep.episode_number === episode);
+    const episodeLabel = [`S${season} E${episode}`, currentEpisode?.name].filter(Boolean).join(" \u00b7 ");
+
     const episodesPanel = isSeries && detail && (
         <aside className='watch-side'>
             <div className='season-container'>
-                <h3>Episodes</h3>
+                <h2>Episodes</h2>
                 <div className="custom-select">
                     <button type='button' className="selected" onClick={() => setIsOpen(!isOpen)} aria-expanded={isOpen}>
                         <span>Season {season}</span>
-                        <span aria-hidden="true">{isOpen ? '▲' : '▼'}</span>
+                        {isOpen ? <FaChevronUp aria-hidden="true" /> : <FaChevronDown aria-hidden="true" />}
                     </button>
                     {isOpen && (
                         <div className="options">
@@ -362,8 +372,8 @@ const WatchPage = () => {
                             </div>
                             <div className='episode-detail'>
                                 <div className='episode-count-container'>
-                                    <h4>{`E${ep.episode_number}`}</h4>
-                                    <p>{convertRuntime(ep.runtime)}</p>
+                                    <h3 title={ep.name}>E{ep.episode_number}{ep.name && ` \u00b7 ${ep.name}`}</h3>
+                                    {ep.runtime > 0 && <p>{convertRuntime(ep.runtime)}</p>}
                                 </div>
                                 <p className='episode-overview'>{ep.overview}</p>
                             </div>
@@ -377,17 +387,17 @@ const WatchPage = () => {
     return (
         <main className='watch-page'>
             <div className='watch-topbar'>
-                <button className='back-btn' onClick={goToDetails}>← Back to details</button>
-                <h2 className='watch-label'>Now playing</h2>
+                <button className='back-btn' onClick={goToDetails}><FaArrowLeft aria-hidden="true" /> Back to details</button>
+                {isSeries && <span className="watch-label" title={episodeLabel}>{episodeLabel}</span>}
                 <div className='watch-tools'>
                     <div className='server-switch' role='group' aria-label='Video server'>
                         {SERVERS.map(s => (
                             <button
                                 key={s.id}
                                 type='button'
-                                className={`server-btn${activeServer === s.id ? ' active' : ''}`}
-                                aria-pressed={activeServer === s.id}
-                                onClick={() => handleServerChange(s.id)}
+                                className={`server-btn${server === s ? ' active' : ''}`}
+                                aria-pressed={server === s}
+                                onClick={() => handleServerChange(s)}
                             >
                                 {s.label}
                             </button>
@@ -398,26 +408,39 @@ const WatchPage = () => {
             <div className={`watch-layout${isSeries ? ' has-side' : ''}`}>
                 <section className='watch-main'>
                     <div className='player-frame'>
-                        {/* Wait for the details so the right provider is chosen (anime vs. other series) */}
-                        {!loading && (
+                        {!loading && !loadError && needsApproval && (
+                            <div className="player-notice vidlink-warning">
+                                <p>VidLink requires turning off popup and redirect protection for this player. It may open ad tabs or redirect this page.</p>
+                                <button type="button" onClick={() => {
+                                    setApprovedTitle(titleKey);
+                                    rememberServer(server);
+                                }}>Load VidLink</button>
+                                <button type="button" onClick={() => handleServerChange(SERVERS[0])}>Use Server 1</button>
+                            </div>
+                        )}
+                        {!loading && !loadError && !needsApproval && (
                             <iframe
-                                key={playerAttempt}
+                                key={`${player.src}:${playerAttempt}`}
                                 ref={playerRef}
                                 className='video'
                                 title='Video player'
-                                src={videoSourceLink}
-                                onLoad={() => { reloadingRef.current = false; }}
+                                src={player.src}
+                                sandbox={isVidLink ? undefined : 'allow-scripts allow-same-origin allow-presentation'}
+                                onLoad={(event) => {
+                                    reloadingRef.current = false;
+                                    player.onLoad?.(event.currentTarget);
+                                }}
                                 allowFullScreen
                                 allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
                                 frameBorder={"0"}
                             />
                         )}
                     </div>
-                    {videoIncomplete && (
+                    {notice && !needsApproval && (
                         <div className='player-notice' role='status'>
-                            <p>{SERVERS[activeServerIndex].label} only has an incomplete copy of this video right now.</p>
+                            <p>{notice}</p>
                             {/* Not saved as the preferred server: this copy problem is specific to this title */}
-                            <button type='button' onClick={() => setServer(nextServer.id)}>
+                            <button type='button' onClick={() => handleServerChange(nextServer, false)}>
                                 Try {nextServer.label}
                             </button>
                         </div>
