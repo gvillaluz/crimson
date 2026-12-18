@@ -43,7 +43,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .server-btn:hover { color: var(--text-soft); }
-/* Four servers: keep each label on one line and let the top bar wrap instead of squeezing them */
+/* Keep each label on one line and let the top bar wrap instead of squeezing them */
 .server-btn { white-space: nowrap; }
 @media (max-width: 640px) {
   .watch-topbar { flex-wrap: wrap; row-gap: .6rem; }
@@ -58,8 +58,11 @@
   color: var(--text-muted);
   font-size: .78rem;
   font-weight: 700;
-  letter-spacing: .16em;
-  text-transform: uppercase;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .watch-layout {
@@ -113,6 +116,22 @@
   cursor: pointer;
 }
 
+/* The provider is not contacted until the viewer explicitly opts in. */
+.vidlink-warning {
+  height: 100%;
+  align-content: center;
+  justify-content: center;
+  overflow-y: auto;
+  text-align: center;
+}
+.watch-page .vidlink-warning p { flex: 0 0 100%; max-width: 55ch; text-align: center; line-height: 1.35; }
+.vidlink-warning button:last-child { background: var(--glass-soft); }
+@media (max-width: 420px) {
+  .vidlink-warning { gap: .45rem; padding: .5rem; }
+  .watch-page .vidlink-warning p { font-size: .82rem; }
+  .vidlink-warning button { padding-inline: .7rem; }
+}
+
 /* Title + details */
 .watch-page p { text-align: left; }
 .watch-info { min-width: 0; }
@@ -120,6 +139,7 @@
 .title-and-ratings { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; }
 .title-and-ratings h1 { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.9rem); letter-spacing: -.04em; line-height: 1.15; }
 .title-and-ratings .rating { margin: 0; font-size: 1.05rem; font-weight: 700; white-space: nowrap; }
+.title-and-ratings .rating svg { color: #ffcf70; }
 .sub-detail { margin: 0; color: var(--text-muted) !important; font-size: .95rem; }
 
 .badges-container { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .85rem; }
@@ -146,7 +166,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.watch-related h3 { margin: .5rem 0 1rem; font-size: 1.15rem; }
+.watch-related h2 { margin: .5rem 0 1rem; font-size: 1.15rem; }
 
 /* Episodes panel */
 .watch-side { position: sticky; top: 1rem; min-width: 0; }
@@ -160,7 +180,7 @@
   background: linear-gradient(145deg, rgba(65, 27, 43, .72), rgba(17, 10, 22, .86));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 18px 40px rgba(0,0,0,.25);
 }
-.season-container h3 { margin: 0; font-size: 1.1rem; }
+.season-container h2 { margin: 0; font-size: 1.1rem; }
 
 .custom-select { position: relative; }
 .selected {
@@ -321,9 +341,9 @@
 
 .series .episode-detail { flex: 1; min-width: 0; }
 .series .episode-count-container { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.series .episode-count-container h4 { margin: 0; font-size: .95rem; transition: color .25s ease; }
-.series.current .episode-count-container h4 { color: var(--accent); }
-.series .episode-count-container p { margin: 0; color: var(--text-muted); font-size: .8rem; }
+.series .episode-count-container h3 { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0; font-size: .95rem; transition: color .25s ease; }
+.series.current .episode-count-container h3 { color: var(--accent); }
+.series .episode-count-container p { white-space: nowrap; margin: 0; color: var(--text-muted); font-size: .8rem; }
 .series .episode-overview {
   display: -webkit-box;
   margin: .25rem 0 0;
@@ -401,7 +421,7 @@
 
 /* Touch screens: bigger targets for the controls that sit outside the player */
 @media (pointer: coarse) {
-  .server-btn { min-height: 38px; padding-inline: 1rem; }
+  .server-btn { min-height: 38px; padding-inline: clamp(.35rem, 2vw, 1rem); }
   .selected { min-height: 48px; }
   .option { padding: .85rem .9rem; }
   .overview-toggle { padding: .75rem 0; }

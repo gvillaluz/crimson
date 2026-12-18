@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { FaPlay, FaExclamationTriangle } from "react-icons/fa";
+import { FaStar, FaExclamationTriangle } from "react-icons/fa";
 import { useAppNavigation } from "../../hooks/useAppNavigation";
 import EmptyState from "../../components/EmptyState";
 import ScrollRow from "../../components/ScrollRow";
@@ -12,6 +12,7 @@ import { getContinueWatching, getRecentlyWatched, removeEntry } from "../../util
 import { HomeSkeleton } from "../../components/Skeletons";
 import { loadHomeContent } from "../../services/serviceAPI";
 import { SearchContext } from "../../context/searchContext";
+import { arrangeHomeRows } from "../../utils/catalogRows";
 import "./HomePage.css";
 
 /*
@@ -20,22 +21,22 @@ import "./HomePage.css";
  * only where a list page really shows more of the same. `ranked` shows the row as a numbered Top 10.
  */
 const SECTIONS = [
-    { key: "trending", title: "Top 10 this week", eyebrow: "Most watched right now", ranked: true },
+    { key: "trending", title: "Top 10 this week", ranked: true },
     { personal: 0 },
-    { key: "trendingToday", title: "Trending today", eyebrow: "Your next favorite" },
-    { key: "newMovies", title: "New movies", eyebrow: "Fresh from theaters", to: "/movie" },
-    { key: "kdramas", title: "Korean dramas", eyebrow: "K-drama picks" },
+    { key: "trendingToday", title: "Trending today" },
+    { key: "newMovies", title: "New movies", to: "/movie" },
+    { key: "kdramas", title: "Korean dramas" },
     { personal: 1 },
-    { key: "newSeries", title: "New TV series", eyebrow: "Now on the air", to: "/series" },
-    { key: "popularMovies", title: "Popular movies", eyebrow: "Most watched", to: "/movie" },
-    { key: "anime", title: "Anime", eyebrow: "Straight from Japan" },
+    { key: "newSeries", title: "New TV series", to: "/series" },
+    { key: "popularMovies", title: "Popular movies", to: "/movie" },
+    { key: "anime", title: "Anime" },
     { personal: 2 },
-    { key: "topRatedMovies", title: "Top rated movies", eyebrow: "All-time greats" },
-    { key: "popularSeries", title: "Popular series", eyebrow: "Binge-worthy", to: "/series" },
-    { key: "actionMovies", title: "Action & adventure", eyebrow: "Edge of your seat" },
-    { key: "comedyMovies", title: "Comedy", eyebrow: "Feel-good laughs" },
-    { key: "horrorMovies", title: "Horror", eyebrow: "Lights off" },
-    { key: "comingSoon", title: "Coming soon", eyebrow: "Mark your calendar", upcoming: true },
+    { key: "topRatedMovies", title: "Top rated movies" },
+    { key: "popularSeries", title: "Popular series", to: "/series" },
+    { key: "actionMovies", title: "Action & adventure" },
+    { key: "comedyMovies", title: "Comedy" },
+    { key: "horrorMovies", title: "Horror" },
+    { key: "comingSoon", title: "Coming soon", upcoming: true },
 ];
 
 const MAX_WATCHED_ROWS = 2;
@@ -92,6 +93,8 @@ const HomePage = () => {
         [feed, matchesMedia]
     );
 
+    const rows = useMemo(() => feed && arrangeHomeRows(SECTIONS, feed, matchesMedia), [feed, matchesMedia]);
+
     const changeMedia = (value) => {
         setMedia(value);
         setHeroIndex(0);
@@ -123,7 +126,7 @@ const HomePage = () => {
             <EmptyState
                 tone="error"
                 icon={<FaExclamationTriangle />}
-                title="Home is taking a moment"
+                title="Couldn't load Home"
                 message={error}
                 action={{ label: "Try again", onClick: load }}
             />
@@ -131,7 +134,7 @@ const HomePage = () => {
     }
 
     if (!feed) {
-        return <HomeSkeleton label="Curating your watchlist..." />;
+        return <HomeSkeleton label="Loading Home..." />;
     }
 
     const featured = heroSlides[heroIndex];
@@ -144,7 +147,7 @@ const HomePage = () => {
             const seed = personalSeeds[personal];
             return seed ? <RecommendationRow key={`${seed.category}-${seed.id}`} seed={seed} media={media} /> : null;
         }
-        const items = feed[key].filter(matchesMedia);
+        const items = rows[key];
         // A movies-only row has nothing to show under "Series" (and the other way round), so it's left out
         if (media && items.length === 0) return null;
         return <ContentRow key={key} {...section} items={items} />;
@@ -200,17 +203,18 @@ const HomePage = () => {
                 >
                     <div className="hero-copy">
                         <div className="hero-slide" key={featured.id}>
-                            <span className="eyebrow">Trending this week</span>
                             <h1>{featuredTitle}</h1>
-                            <p>{featured.overview || "Find something unforgettable to watch tonight."}</p>
+                            {featured.overview && <p>{featured.overview}</p>}
                             <div className="hero-actions">
                                 <button
                                     className="primary-button"
                                     onClick={() => go(`/${featuredType}/${featured.id}/${featuredTitle.replaceAll(/\s+/g, "").toLowerCase()}`)}
                                 >
-                                    <FaPlay /> View details
+                                    View details
                                 </button>
-                                <span className="rating-pill">★ {featured.vote_average?.toFixed(1) || "—"} rating</span>
+                                {featured.vote_average > 0 && (
+                                    <span className="rating-pill"><FaStar aria-label="Rating" /> {featured.vote_average.toFixed(1)}</span>
+                                )}
                             </div>
                         </div>
                         {heroSlides.length > 1 && (
@@ -236,7 +240,6 @@ const HomePage = () => {
                     <section className="home-section">
                         <div className="section-heading">
                             <div>
-                                <span className="eyebrow">Pick up where you left off</span>
                                 <h2>Continue watching</h2>
                             </div>
                         </div>

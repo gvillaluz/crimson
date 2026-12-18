@@ -5,20 +5,36 @@ embed iframe on the watch page (`client/src/pages/Watch/WatchPage.jsx`).
 
 ## Video servers
 
-Current servers (the switcher on the watch page, in order):
+The watch page offers three providers. The last manual selection in `player_server`
+wins. Without a valid preference, all titles open on VidRift. Never switch providers without a click.
 
-| Label | Provider | Notes |
+| Label | Provider | Playback and resume |
 |---|---|---|
-| Server 1 | VidLink (`vidlink.pro`) | Default for everything except anime. Takes `autoplay=false`, `nextbutton=true`, `startAt`. Fails to show subtitles on some anime episodes. |
-| Server 2 | VidZee (`player.vidzee.wtf`) | Default for anime. Takes no URL options: always autoplays, ignores autoplay and start-position parameters, remembers the position itself per browser. Movies and series have a Quality menu (1080p/720p/480p/360p); anime is a single fixed 720p stream with no Quality menu. |
+| Server 1 | VidRift (`embed.vidrift.net`) | Uses `/embed/movie/{id}` or `/embed/tv/{id}/{season}/{episode}` with `?sub=en`. Requests `vidrift:get-state` to prefer English audio once per load via `vidrift:set`. Tries BigBang for Hindi-only Orion before playback. Requests 1080p once when available on Auto. Posts flat `vidrift:progress` events. Send `vidrift:resume` with `currentTime` to the exact origin on iframe load. |
+| Server 2 | Vidora (`vidora.ac`) | Uses `/movie/{id}` or `/tv/{id}/{season}/{episode}` with `?startAt={seconds}` for resume. Posts `PLAYER_EVENT` with nested `data`. |
+| Server 3 | VidLink (`vidlink.pro`) | Former Server 1. Uses `/movie/{id}` or `/tv/{id}/{season}/{episode}` with `autoplay=false`, optional `startAt` and TV `nextbutton=true`. Posts nested `PLAYER_EVENT`. Resume can be inconsistent and captions may be missing on some anime episodes. |
 
-Anime = a series with `original_language === 'ja'` and the Animation genre (id 16), the same rule as the
-Anime rows. Anime opens on Server 2; a server the viewer picked by hand (saved in `player_server`) always wins.
-| Server 3 | vsembed (`vsembed.ru`) | Original provider, last resort. |
+Keep Servers 1 and 2 sandboxed. All three providers opened extra tabs in unrestricted Chrome tests.
+VidLink refuses the sandbox. Only load its unsandboxed iframe after explicit approval via Load VidLink.
+A saved preference, returning from another server or an incomplete-video fallback must never skip the warning.
+The sandbox allows scripts, same-origin access and presentation, with no popup or top-navigation permission.
+Quality and audio tracks vary by title and source.
 
-Progress events from the players feed "Continue watching" (`client/src/utils/watchHistory.js`,
-`PLAYER_ORIGINS` and `parsePlayerMessage`). A new provider must post progress events and its origin
-must be added to `PLAYER_ORIGINS`.
+Offer a temporary switch between sandboxed providers after 22 seconds without progress or when the runtime looks wrong. A duration over 150% of the expected runtime and more than 10 minutes longer is suspicious. Skip progress writes for those streams. Protect a matching bookmark against early progress events until playback catches up.
+
+`client/src/utils/videoPlayers.js` defines the active servers, their origins and how to resume.
+`client/src/utils/watchHistory.js` derives `PLAYER_ORIGINS` from that list. A new provider must
+report progress and have a matching parser in `parsePlayerMessage`. Check the frame source,
+origin and TMDB ID before saving. Test switching both ways and reloading a saved episode.
+
+## Retired servers
+
+Keep these for reference only. They are no longer trusted message origins.
+
+| Former label | Provider | Integration and reason for retirement |
+|---|---|---|
+| Server 2 | VidZee (`player.vidzee.wtf`) | Same paths under `/embed`. Former anime default for Japanese animated series (genre 16). Autoplay and browser-managed resume, fixed 720p on anime in earlier tests. The frame redirected to advertising pages in visible Chrome. |
+| Server 3 | vsembed (`vsembed.ru`) | Same paths under `/embed` with `ds_lang=en` and optional `startAt`. Used `player_status`, `player_progress`, `player_duration` and `player_info` inside `PLAYER_EVENT.data`. No usable video or progress in the latest tests. |
 
 ## Old options
 

@@ -48,13 +48,13 @@ const SearchPage = () => {
 
     const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-    const found = Array.from(new Map(results.map((content) => [content.id, content])).values()).filter(hasPoster);
+    const found = Array.from(new Map(results.map((content) => [`${content.media_type}-${content.id}`, content])).values()).filter(hasPoster);
     const items = applyFilters(found, filters);
 
     const heading = !query
         ? "Search the library"
         : loading
-            ? "Finding your next watch..."
+            ? "Searching..."
             : `Results for "${query}"`;
 
     return (
@@ -62,7 +62,6 @@ const SearchPage = () => {
             {canGoBack && <PageBackButton />}
             <div className="section-heading">
                 <div>
-                    <span className="eyebrow">Search library</span>
                     <h1>{heading}</h1>
                 </div>
                 {query && !loading && !error && found.length > 0 && (
@@ -72,8 +71,8 @@ const SearchPage = () => {
             {!query ? (
                 <EmptyState
                     icon={<FaSearch />}
-                    title="What do you want to watch?"
-                    message="Type a title, actor, or series in the search bar above."
+                    title="Search by title"
+                    message="Enter the name of a movie or TV series."
                 />
             ) : loading ? (
                 <SkeletonGrid count={12} label="Searching the library..." />
@@ -81,19 +80,19 @@ const SearchPage = () => {
                 <EmptyState
                     tone="error"
                     icon={<FaExclamationTriangle />}
-                    title="Search is taking a moment"
+                    title="Search failed"
                     message={error}
                     action={{ label: "Try again", onClick: retry }}
                 />
             ) : items.length ? (
                 <div className="movie-list">
-                    {items.map((content) => <MovieCard key={content.id} content={content} />)}
+                    {items.map((content) => <MovieCard key={`${content.media_type}-${content.id}`} content={content} />)}
                 </div>
             ) : (
                 <EmptyState
                     icon={<FaSearch />}
                     title="No titles found"
-                    message={found.length ? "No results match these filters." : "Try a different title, actor, or series."}
+                    message={found.length ? "No results match these filters." : "Check the spelling or try another title."}
                     action={found.length ? { label: "Clear filters", onClick: () => setFilters(NO_FILTERS) } : undefined}
                 />
             )}

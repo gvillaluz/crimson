@@ -1,5 +1,7 @@
+import { convertRuntime } from "../../../utils/DurationUtils";
+import { formatCount, formatRelease } from "../../../utils/titleMetadata";
 import { useContext } from "react";
-import { FaHeart, FaRegHeart } from "react-icons/fa";
+import { FaHeart, FaRegHeart, FaPlay, FaStar } from "react-icons/fa";
 import { SearchContext } from "../../../context/searchContext";
 import { isComingSoon } from "../../../utils/releaseStatus";
 import { isSameTitle } from "../../../utils/filters";
@@ -33,30 +35,30 @@ const Details = ({content, category, handleWatchNow}) =>  {
         } catch { /* ignore unreadable progress */ }
     }
 
+    const facts = [
+        formatRelease(content.release_date || content.first_air_date) || "Date TBA",
+        category === "tv" ? formatCount(content.number_of_seasons, "season") : content.runtime > 0 && convertRuntime(content.runtime),
+        category === "tv" && formatCount(content.number_of_episodes, "episode"),
+    ].filter(Boolean);
+    const languages = content.spoken_languages?.map(lang => lang.english_name).filter(Boolean);
+    const votes = formatCount(content.vote_count, "vote");
     const imageUrl = `https://image.tmdb.org/t/p/${window.innerWidth < 768 ? 'w342' : 'w500'}${content.poster_path}`;
     
     return (
         <>
             <div className="description-section">
-                <h2 className="title mobile">{content.title ? content.title : content.name}</h2>
-                <img src={imageUrl} alt="Content" />
+                <h1 className="title mobile">{name}</h1>
+                {content.poster_path && <img src={imageUrl} alt="" />}
                 <div className="text-container">
-                    <h2 className="title desktop">{content.title ? content.title : content.name}</h2>
-                    {content.tagline && <p><strong>Tag Line:  </strong>{content.tagline}</p>}
-                    <p><strong>{content.release_date ? "Release Date: " : "First Air Date: "}</strong>{(content.release_date || content.first_air_date) || "TBA"}</p>
-                    {!content.seasons ? (
-                        <p><strong>Run Time: </strong> {content.runtime} minutes</p>
-                    ) : (
-                        <p>
-                            <strong>Seasons: </strong> {content.seasons.length} <br></br>
-                            <strong>Episodes: </strong>{content.number_of_episodes}
-                        </p>
+                    <h1 className="title desktop">{name}</h1>
+                    {content.tagline && <p className="tagline"><em>{content.tagline}</em></p>}
+                    <p>{facts.join(" \u00b7 ")}</p>
+                    {content.genres?.length > 0 && <p>{content.genres.map(gen => gen.name).join(", ")}</p>}
+                    {languages?.length > 0 && <p>{languages.join(", ")}</p>}
+                    {content.overview && <p className="overview-text">{content.overview}</p>}
+                    {content.vote_average > 0 && (
+                        <p><FaStar aria-label="Rating" /> {content.vote_average.toFixed(1)} {votes && `(${votes})`}</p>
                     )}
-                    <p><strong>Genres: </strong> {content.genres?.map(gen => gen.name).join(", ")}</p>
-                    <p><strong>Language: </strong> {content.spoken_languages?.map(lang => lang.english_name).join(", ")}</p>
-                    <p className="overview"><strong>Overview: </strong> </p>
-                    <p className="overview-text">{content.overview}</p>
-                    <p> ⭐ {content.vote_average} ({content.vote_count} votes)</p>
                     <div className="detail-actions">
                         {comingSoon ? (
                             <button type="button" className="watch-btn coming-soon" disabled aria-disabled="true">
@@ -64,7 +66,7 @@ const Details = ({content, category, handleWatchNow}) =>  {
                             </button>
                         ) : (
                             <button type="button" className="watch-btn" onClick={handleWatchNow}>
-                                {progress ? `▶ Continue S${progress.season} E${progress.episode}` : "▶ Watch now"}
+                                <FaPlay aria-hidden="true" /> {progress ? `Continue S${progress.season} E${progress.episode}` : "Watch now"}
                             </button>
                         )}
                         <button

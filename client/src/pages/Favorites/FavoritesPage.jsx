@@ -21,7 +21,6 @@ const FavoritesPage = () => {
             <div className="page-heading">
                 <PageBackButton />
                 <div>
-                    <span className="eyebrow">Your collection</span>
                     <h1>Favorites</h1>
                 </div>
                 {saved.length > 0 && (
@@ -32,7 +31,7 @@ const FavoritesPage = () => {
                 <EmptyState
                     icon={<FaRegHeart />}
                     title="No favorites yet"
-                    message="Open any movie or series and tap Add to favorites to save it here."
+                    message="Tap Add to favorites on a movie or series to save it here."
                     action={{ label: "Browse movies", onClick: () => go("/movie") }}
                 />
             ) : items.length === 0 ? (

@@ -1,3 +1,4 @@
+import { FaBars, FaTimes } from "react-icons/fa";
 import SearchBar from "./SearchBar";
 import './NavBar.css';
 import { Link, useLocation } from "react-router-dom";
@@ -13,7 +14,7 @@ const NavBar = () => {
 
     return (
         <div className="navbar">
-            <h2>
+            <h2 role="presentation">
                 <img src="/logo.png" alt="" aria-hidden="true" />
                 <span>Movie Stream</span>
             </h2>
@@ -25,7 +26,7 @@ const NavBar = () => {
                     aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
                     aria-expanded={isOpen}
                 >
-                    <span aria-hidden="true">{isOpen ? '✕' : '☰'}</span>
+                    {isOpen ? <FaTimes aria-hidden="true" /> : <FaBars aria-hidden="true" />}
                 </button>
                 <div className={`navbar-tabs ${isOpen ? 'open' : ''}`}>
                     <ul>
