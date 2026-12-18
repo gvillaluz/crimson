@@ -1,9 +1,8 @@
-import { createContext, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAppNavigation } from "../hooks/useAppNavigation";
 import { isSameTitle } from "../utils/filters";
-
-export const SearchContext = createContext();
+import { SearchContext } from "./searchContext";
 
 // Movies and TV Series filter their own list in place; every other page sends the query to /search.
 const IN_PLACE_PAGES = ["/movie", "/series"];

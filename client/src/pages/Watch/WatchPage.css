@@ -19,7 +19,17 @@
   gap: 1rem;
   padding: 1rem 0;
 }
-.watch-topbar .back-btn { margin: 0; }
+.watch-nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+.watch-nav .back-btn { margin: 0; }
+@media (max-width: 480px) {
+  .watch-nav { width: 100%; }
+  .watch-nav .back-btn { flex: auto; padding-inline: .5rem; }
+  .watch-topbar .watch-label { flex-basis: 100%; }
+}
+@media (min-width: 641px) and (max-width: 768px) {
+  .watch-topbar { gap: .5rem; }
+  .watch-nav .back-btn, .watch-tools .server-btn { padding-inline: .5rem; }
+}
 
 .watch-tools { display: flex; align-items: center; gap: .6rem; margin-left: auto; }
 /* Provider switch: not every title is on every server */
@@ -410,13 +420,24 @@
  */
 @media (max-width: 899px) and (orientation: landscape) and (max-height: 540px) {
   .watch-topbar { padding: .5rem 0; }
+  .watch-page { --header-space: 76px; }
   .player-frame {
-    width: min(100%, calc((100vh - 76px) * 16 / 9));
-    width: min(100%, calc((100dvh - 76px) * 16 / 9));
+    width: min(100%, calc((100vh - var(--header-space)) * 16 / 9));
+    width: min(100%, calc((100dvh - var(--header-space)) * 16 / 9));
     margin-inline: auto;
     border-width: 1px;
     border-radius: 12px;
   }
+}
+
+@media (max-width: 640px) and (orientation: landscape) and (max-height: 540px) {
+  /* The server switch wraps to a second row. */
+  .watch-page { --header-space: 132px; }
+}
+
+@media (max-width: 480px) and (orientation: landscape) {
+  /* The episode label occupies its own row. */
+  .watch-page:has(.watch-label) { --header-space: 152px; }
 }
 
 /* Touch screens: bigger targets for the controls that sit outside the player */
