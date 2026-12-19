@@ -12,21 +12,19 @@ const MovieCard = ({ content, showType = true }) => {
     const typeLabel = type === "series" ? "Series" : "Movie";
     const rating = content.vote_average ? content.vote_average.toFixed(1) : null;
 
+    const openTitle = () => go(`/${type}/${content.id}/${encodeURIComponent(title.replaceAll(/\s+/g, "").toLowerCase())}`);
+
     return (
         <div 
             className="movie-card" 
             role="link"
             aria-label={`${title}, ${typeLabel}, ${year}${rating ? `, rated ${rating}` : ""}`}
             tabIndex="0"
-            onClick={() => {
-                    go(`/${type}/${content.id}/${title.replaceAll(/\s+/g, "").toLowerCase()}`);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                }
-            }
+            onClick={openTitle}
             onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    go(`/${type}/${content.id}/${title.replaceAll(/\s+/g, "").toLowerCase()}`);
+                    openTitle();
                 }
             }}
         >

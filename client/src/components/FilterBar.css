@@ -5,28 +5,26 @@
   align-items: center;
   gap: .6rem;
   padding-left: 1.25rem;
-  border-left: 1px solid rgba(255, 190, 190, .2);
+  border-left: 1px solid var(--line);
 }
 
 .filter-select {
   min-width: 10rem;
   min-height: 40px;
   padding: .55rem 2.2rem .55rem .85rem;
-  color: #ffe8e8;
+  color: var(--text-soft);
   font: inherit;
   font-size: .9rem;
   border: 1px solid var(--glass-border);
   border-radius: 12px;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ffb3b3' stroke-width='2'/%3E%3C/svg%3E") right .85rem center / 12px no-repeat,
-    linear-gradient(135deg, rgba(255,255,255,.1), rgba(35,5,14,.5));
-  appearance: none;
+  background: rgb(var(--surface-rgb));
+  appearance: auto;
   cursor: pointer;
   transition: border-color .2s;
 }
 .filter-select:hover,
-.filter-select:focus-visible { border-color: rgba(255, 107, 107, .6); }
-.filter-select option { color: #fff; background: #1a0f18; }
+.filter-select:focus-visible { border-color: var(--accent); }
+.filter-select option { color: #fff; background: rgb(var(--surface-rgb)); }
 
 /*
  * Styled option list (browsers that support customizable <select>, e.g. Chrome/Edge 135+).
@@ -42,11 +40,11 @@
     justify-content: space-between;
     gap: .6rem;
     padding-right: .85rem;
-    background: linear-gradient(135deg, rgba(255,255,255,.1), rgba(35,5,14,.5)); /* its own arrow replaces the image one */
+    background: var(--glass);
   }
-  .filter-select::picker-icon { color: #ffb3b3; transition: rotate .2s; }
+  .filter-select::picker-icon { color: var(--text-muted); transition: rotate .2s; }
   .filter-select:open::picker-icon { rotate: 180deg; }
-  .filter-select:open { border-color: rgba(255, 107, 107, .6); }
+  .filter-select:open { border-color: var(--accent); }
 
   /* The open list: a dark glass panel under the button */
   .filter-select::picker(select) {
@@ -56,10 +54,10 @@
     padding: .35rem;
     overflow-y: auto;
     scrollbar-width: none; /* still scrolls by wheel, touch and keyboard; just no visible bar */
-    color: #ead9dd;
+    color: var(--text-soft);
     border: 1px solid var(--glass-border);
     border-radius: 14px;
-    background: rgba(22, 13, 24, .97);
+    background: rgb(var(--surface-rgb) / .97);
     box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
     opacity: 0;
     transition: opacity .15s, translate .15s, overlay .15s allow-discrete, display .15s allow-discrete;
@@ -75,15 +73,15 @@
     align-items: center;
     gap: .6rem;
     padding: .6rem .75rem;
-    color: #ead9dd;
+    color: var(--text-soft);
     font-size: .9rem;
     border-radius: 9px;
     background: transparent;
     cursor: pointer;
   }
   .filter-select option:hover,
-  .filter-select option:focus-visible { color: #fff; background: rgba(229, 9, 20, .22); outline: none; }
-  .filter-select option:checked { color: #fff; font-weight: 600; background: rgba(229, 9, 20, .12); }
+  .filter-select option:focus-visible { color: #fff; background: rgb(var(--tint) / .22); outline: none; }
+  .filter-select option:checked { color: #fff; font-weight: 600; background: rgb(var(--tint) / .12); }
   .filter-select option::checkmark { order: 1; margin-left: auto; color: var(--accent); }
 }
 
@@ -104,13 +102,14 @@
   transition: color .2s, border-color .2s, background .2s;
 }
 .filter-clear:hover,
-.media-toggle button:hover { color: #fff; border-color: rgba(255, 107, 107, .6); }
+.media-toggle button:not(.active):hover { color: var(--ink); border-color: var(--accent); background: var(--hover); }
 
+.media-toggle button { background: var(--panel); color: var(--ink); box-shadow: inset 0 1px 0 var(--glass-highlight); }
 .media-toggle { display: flex; gap: .5rem; }
 .media-toggle button.active {
-  color: #fff;
-  border-color: rgba(255, 107, 107, .6);
-  background: linear-gradient(135deg, rgba(255,255,255,.14), rgba(229,9,20,.35));
+  color: var(--text-on-accent);
+  border-color: transparent;
+  background: var(--accent);
 }
 
 /* Phones: the title line is too narrow, so the filters drop to their own full-width line */

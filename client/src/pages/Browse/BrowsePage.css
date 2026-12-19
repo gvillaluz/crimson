@@ -1,10 +1,3 @@
-.browse-page .page-heading { margin-bottom: clamp(2rem, 4vw, 3rem); }
-
-.browse-rows {
-  display: grid;
-  gap: clamp(3rem, 5.5vw, 4.5rem);
-  margin-bottom: clamp(3.5rem, 6vw, 5rem);
-}
-
-/* The full list under the rows gets a heading the same size as theirs */
+.browse-page .home-content { grid-template-columns: minmax(0, 1fr); }
+.browse-page .page-heading { margin: 0 0 clamp(-3rem, -4vw, -2rem); }
 .browse-page .list-heading h2 { font-size: clamp(1.45rem, 3vw, 2.15rem); letter-spacing: -.06em; }

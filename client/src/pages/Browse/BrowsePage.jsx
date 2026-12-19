@@ -3,13 +3,15 @@ import { useLocation } from "react-router-dom";
 import { FaExclamationTriangle } from "react-icons/fa";
 import ContentRow from "../../components/ContentRow";
 import EmptyState from "../../components/EmptyState";
+import FeaturedHero from "../../components/FeaturedHero";
 import MovieList from "../../components/MovieList";
 import PageBackButton from "../../components/PageBackButton";
-import { RowsSkeleton } from "../../components/Skeletons";
+import { HomeSkeleton } from "../../components/Skeletons";
 import { SearchContext } from "../../context/searchContext";
 import { loadBrowseContent } from "../../services/serviceAPI";
 import { FilterBar } from "../../components/FilterBar";
 import { BROWSE_SORTS, MOVIE_GENRES, NO_FILTERS, TV_GENRES } from "../../utils/filters";
+import { featuredTitles } from "../../utils/catalogRows";
 import "./BrowsePage.css";
 
 // Row order. Each key matches a row in serviceAPI's movieRows / seriesRows.
@@ -51,9 +53,10 @@ const SERIES_SECTIONS = [
 /**
  * Movies or TV Series (`type` is "movies" or "series"): grouped rows like Home, then the full list below.
  * A search or a filter hides the rows, and the list below shows the results instead.
+ * The weekly Top 10 supplies the rotating backdrop.
  */
 const BrowsePage = ({ type, title }) => {
-    const { listSearch } = useContext(SearchContext);
+    const { listSearch, clearListSearch } = useContext(SearchContext);
     const location = useLocation();
     const searching = listSearch.path === location.pathname && listSearch.query !== "";
     const sections = type === "series" ? SERIES_SECTIONS : MOVIE_SECTIONS;
@@ -72,6 +75,8 @@ const BrowsePage = ({ type, title }) => {
             .catch((err) => setError(err.message));
     }, [type, attempt]);
 
+    if (!searching && !feed && !error) return <HomeSkeleton label={`Loading ${type}...`} />;
+
     let rows;
     if (error) {
         rows = (
@@ -84,26 +89,30 @@ const BrowsePage = ({ type, title }) => {
                 action={{ label: "Try again", onClick: () => setAttempt((n) => n + 1) }}
             />
         );
-    } else if (!feed) {
-        rows = <RowsSkeleton count={2} label={`Loading ${type}...`} />;
-    } else {
+    } else if (feed) {
         rows = sections.map(({ key, ...section }) => <ContentRow key={key} {...section} items={feed[key]} />);
     }
 
+    const heroSlides = searching ? [] : featuredTitles(feed?.top10);
+
     return (
-        <main className="page-content browse-page">
-            <div className="page-heading">
-                <PageBackButton />
-                <h1>{title}</h1>
-                <FilterBar
-                    genres={type === "series" ? TV_GENRES : MOVIE_GENRES}
-                    sorts={BROWSE_SORTS}
-                    filters={filters}
-                    onChange={setFilters}
-                />
+        <main className={`home-page browse-page${heroSlides.length ? "" : " no-hero"}`}>
+            {heroSlides.length > 0 && <FeaturedHero slides={heroSlides} category={type === "series" ? "series" : "movie"} />}
+            <div className="home-content">
+                <div className="page-heading">
+                    <PageBackButton />
+                    <h1>{title}</h1>
+                    {searching && <button type="button" className="filter-clear" onClick={clearListSearch}>Clear results</button>}
+                    <FilterBar
+                        genres={type === "series" ? TV_GENRES : MOVIE_GENRES}
+                        sorts={BROWSE_SORTS}
+                        filters={filters}
+                        onChange={setFilters}
+                    />
+                </div>
+                {!searching && !filtering && rows}
+                <MovieList type={type} filters={filters} />
             </div>
-            {!searching && !filtering && <div className="browse-rows">{rows}</div>}
-            <MovieList type={type} filters={filters} />
         </main>
     );
 };

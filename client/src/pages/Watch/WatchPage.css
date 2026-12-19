@@ -62,7 +62,7 @@
   .server-switch { width: 100%; }
   .server-btn { flex: 1; min-height: 38px; padding-inline: .5rem; }
 }
-.server-btn.active { color: var(--text-on-accent); background: linear-gradient(135deg, var(--accent-deep), var(--accent-strong)); }
+.server-btn.active { color: var(--text-on-accent); background: var(--accent); }
 .watch-label {
   margin: 0;
   color: var(--text-muted);
@@ -122,7 +122,7 @@
   white-space: nowrap;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--accent-deep), var(--accent-strong));
+  background: var(--accent);
   cursor: pointer;
 }
 
@@ -149,17 +149,17 @@
 .title-and-ratings { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; }
 .title-and-ratings h1 { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.9rem); letter-spacing: -.04em; line-height: 1.15; }
 .title-and-ratings .rating { margin: 0; font-size: 1.05rem; font-weight: 700; white-space: nowrap; }
-.title-and-ratings .rating svg { color: #ffcf70; }
+.title-and-ratings .rating svg { color: var(--accent); }
 .sub-detail { margin: 0; color: var(--text-muted) !important; font-size: .95rem; }
 
 .badges-container { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .85rem; }
 .badges-container .badges {
   padding: .3rem .75rem;
-  color: #ffe8e8;
+  color: var(--text-soft);
   font-size: .85rem;
-  border: 1px solid rgba(255,190,190,.24);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(229,9,20,.12);
+  background: var(--highlight);
 }
 
 .overview-container { position: relative; max-height: 4.5em; margin-top: .9rem; overflow: hidden; transition: max-height .3s ease; }
@@ -187,7 +187,7 @@
   padding: 1rem;
   border: 1px solid var(--glass-border);
   border-radius: 18px;
-  background: linear-gradient(145deg, rgba(65, 27, 43, .72), rgba(17, 10, 22, .86));
+  background: var(--glass);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 18px 40px rgba(0,0,0,.25);
 }
 .season-container h2 { margin: 0; font-size: 1.1rem; }
@@ -206,7 +206,7 @@
   text-align: left;
   border: 1px solid var(--glass-border);
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(255,255,255,.1), rgba(229,9,20,.12));
+  background: var(--highlight);
   cursor: pointer;
 }
 .options {
@@ -219,12 +219,14 @@
   overflow-y: auto;
   border: 1px solid var(--glass-border);
   border-radius: 10px;
-  background: rgb(31, 10, 20);
+  scrollbar-width: thin;
+  background: rgb(var(--surface-rgb));
   box-shadow: 0 16px 36px rgba(0,0,0,.45);
+  scrollbar-color: var(--accent) transparent;
 }
-.option { padding: .7rem .9rem; color: #fff; font-weight: 500; cursor: pointer; }
-.option:hover { background: rgba(229,9,20,.18); }
-.option.active { background: #e50914; }
+.option { padding: .7rem .9rem; color: var(--ink); font-weight: 500; cursor: pointer; }
+.option:hover { background: var(--hover); border-color: var(--accent); color: var(--ink); }
+.option.active { background: var(--accent); color: var(--text-on-accent); }
 
 .episode-container {
   --fade: 14px;
@@ -238,7 +240,7 @@
   overscroll-behavior: contain;
   scroll-behavior: smooth;
   scroll-padding-block: .4rem;
-  border: 1px solid rgba(255,190,190,.12);
+  border: 1px solid var(--line);
   border-radius: 14px;
   background: rgba(0,0,0,.18);
   /* soft fade where the list runs off the top/bottom edge */
@@ -246,7 +248,7 @@
   mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade), #000 calc(100% - var(--fade)), transparent 100%);
   /* Firefox */
   scrollbar-width: thin;
-  scrollbar-color: rgba(255,107,107,.45) transparent;
+  scrollbar-color: var(--accent) transparent;
 }
 /* Chromium / Safari: slim pill thumb that brightens on hover and while dragging */
 .episode-container::-webkit-scrollbar,
@@ -257,14 +259,9 @@
 .options::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255,107,107,.55), rgba(229,9,20,.55)) padding-box;
+  background: var(--accent) padding-box;
   transition: background .2s ease;
 }
-.episode-container::-webkit-scrollbar-thumb:hover,
-.options::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #ff6b6b, #e50914) padding-box; }
-.episode-container::-webkit-scrollbar-thumb:active,
-.options::-webkit-scrollbar-thumb:active { background: linear-gradient(180deg, #ff8a8a, #ff1f2c) padding-box; }
-.options { scrollbar-width: thin; scrollbar-color: rgba(255,107,107,.45) transparent; }
 
 /* Episode cards: staggered entrance (replays whenever the season changes) */
 @keyframes episode-in {
@@ -272,8 +269,8 @@
   to   { opacity: 1; transform: none; }
 }
 @keyframes episode-pulse {
-  0%   { box-shadow: 0 0 0 0 rgba(255,107,107,.45); }
-  100% { box-shadow: 0 0 0 10px rgba(255,107,107,0); }
+  0%   { box-shadow: 0 0 0 0 rgb(var(--tint) / .45); }
+  100% { box-shadow: 0 0 0 10px rgb(var(--tint) / 0); }
 }
 
 .series {
@@ -301,20 +298,23 @@
   width: 3px;
   height: 0;
   border-radius: 0 3px 3px 0;
-  background: linear-gradient(180deg, #ff6b6b, #e50914);
+  background: var(--accent);
   transform: translateY(-50%);
   transition: height .3s cubic-bezier(.22, 1, .36, 1);
 }
 .series:hover,
 .series:focus-visible {
-  background: linear-gradient(135deg, rgba(255,255,255,.1), rgba(229,9,20,.14));
+  background: var(--hover);
   transform: translateX(4px);
+  border-color: var(--accent);
+  color: var(--ink);
 }
-.series:focus-visible { border-color: rgba(255,107,107,.55); }
+.series:focus-visible { border-color: var(--accent); color: var(--ink); background: var(--hover); }
 .series:active { transform: translateX(4px) scale(.985); transition-duration: .1s; }
 .series.current {
-  border-color: rgba(255,107,107,.28);
-  background: linear-gradient(135deg, rgba(229,9,20,.3), rgba(255,107,107,.1));
+  border-color: var(--accent);
+  background: var(--hover);
+  color: var(--ink);
 }
 .series.current::before { height: 60%; }
 .series.current .episode-thumb { animation: episode-pulse .7s ease-out; }
@@ -337,9 +337,9 @@
   inset: 0;
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--text-on-accent);
   font-size: .95rem;
-  background: radial-gradient(circle, rgba(229,9,20,.55) 0, rgba(229,9,20,0) 60%);
+  background: radial-gradient(circle, rgb(var(--tint) / .6), transparent 60%);
   opacity: 0;
   transform: scale(.7);
   transition: opacity .25s ease, transform .3s cubic-bezier(.22, 1, .36, 1);

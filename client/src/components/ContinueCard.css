@@ -1,6 +1,6 @@
 /* "Continue watching" card: a movie card plus a resume overlay, a progress bar and a remove button */
 .continue-poster { position: relative; overflow: hidden; }
-.continue-no-poster { aspect-ratio: 2 / 3; background: linear-gradient(145deg, rgba(76, 25, 45, .6), rgba(16, 9, 20, .8)); }
+.continue-no-poster { aspect-ratio: 2 / 3; background: linear-gradient(145deg, rgb(var(--surface-rgb)), rgb(var(--base-rgb))); }
 
 .continue-play {
   position: absolute;
@@ -10,7 +10,7 @@
   color: #fff;
   font-size: 1.4rem;
   opacity: 0;
-  background: rgba(8, 11, 22, .35);
+  background: rgb(var(--base-rgb) / .35);
   transition: opacity .25s ease;
 }
 .continue-card:hover .continue-play,
@@ -25,8 +25,8 @@
 .continue-bar span {
   display: block;
   height: 100%;
-  background: var(--accent-strong);
-  box-shadow: 0 0 8px rgba(229, 9, 20, .6);
+  background: var(--crimson);
+  box-shadow: none;
 }
 
 .continue-remove {
@@ -39,17 +39,17 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  color: #fff;
+  color: var(--ink);
   font-size: .7rem;
   border: 0;
   border-radius: 50%;
-  background: rgba(8, 11, 22, .72);
+  background: rgb(var(--base-rgb) / .72);
   cursor: pointer;
   opacity: 0;
   transition: opacity .2s ease, background .2s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.continue-remove:hover { background: var(--accent-strong); }
+.continue-remove:hover { background: var(--accent); color: var(--text-on-accent); }
 .continue-card:hover .continue-remove,
 .continue-card:focus-within .continue-remove { opacity: 1; }
 
