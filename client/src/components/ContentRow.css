@@ -42,7 +42,7 @@
   position: relative;
   z-index: 0;
   margin-right: -.75rem;
-  color: rgb(var(--base-rgb) / .6);
+  color: rgb(var(--base-rgb));
   font-size: clamp(7rem, 11.5vw, 10.5rem);
   font-weight: 800;
   line-height: .74;
