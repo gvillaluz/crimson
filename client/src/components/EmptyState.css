@@ -8,7 +8,7 @@
   text-align: center;
   border: 1px solid var(--glass-border);
   border-radius: 24px;
-  background: linear-gradient(135deg, rgba(89, 31, 51, .5), rgba(22, 13, 27, .66));
+  background: var(--panel);
   box-shadow: inset 0 1px 0 var(--glass-highlight), 0 24px 70px rgba(0, 0, 0, .2);
   backdrop-filter: blur(18px) saturate(130%);
   -webkit-backdrop-filter: blur(18px) saturate(130%);
@@ -25,13 +25,13 @@
   margin-bottom: .4rem;
   color: var(--accent);
   font-size: 1.6rem;
-  border: 1px solid rgba(255, 190, 190, .2);
+  border: 1px solid var(--line);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(229, 9, 20, .2), rgba(255, 255, 255, .03) 65%);
-  box-shadow: 0 0 40px rgba(229, 9, 20, .16);
+  background: var(--highlight);
+  box-shadow: none;
 }
 
-.empty-state.error .empty-state-icon { color: #ffb4b4; border-color: rgba(255, 120, 120, .4); }
+.empty-state.error .empty-state-icon { color: var(--accent); border-color: var(--accent); }
 .empty-state-action { margin-top: .8rem; }
 
 /* Inline variant: sits inside a section where a full card would be too heavy */

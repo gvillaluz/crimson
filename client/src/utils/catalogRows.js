@@ -3,6 +3,10 @@ import { isComingSoon } from "./releaseStatus.js";
 
 const titleKey = item => `${mediaTypeOf(item)}-${item.id}`;
 
+export const featuredTitles = (items = []) => items
+    .filter(item => (item?.backdrop_path || item?.poster_path) && (item.title || item.name))
+    .slice(0, 6);
+
 export const rowTitles = (items, { ranked = false, upcoming = false }) => items
     .filter(item => item?.poster_path && (item.title || item.name) && isComingSoon(item) === upcoming)
     .slice(0, ranked ? 10 : 20);

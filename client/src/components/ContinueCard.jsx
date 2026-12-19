@@ -24,7 +24,6 @@ const ContinueCard = ({ entry, onRemove }) => {
             } catch { /* ignore */ }
         }
         go(`/watch/${entry.category}/${entry.id}`);
-        window.scrollTo({ top: 0 });
     };
 
     return (

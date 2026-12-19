@@ -66,8 +66,11 @@ const DescriptionPage = () => {
         return <DetailSkeleton label="Loading title details..." />;
     }
 
+    const { backdrop_path } = content.data;
+    const backdrop = backdrop_path && `https://image.tmdb.org/t/p/${window.innerWidth < 768 ? "w780" : "w1280"}${backdrop_path}`;
+
     return (
-        <main className="description-page page-content">
+        <main className="description-page page-content" style={backdrop ? { "--backdrop": `url(${backdrop})` } : undefined}>
             <PageBackButton fallback={listPage} />
             <div className="description">
                 <Details content={content.data} category={category} handleWatchNow={handleWatchNow} />

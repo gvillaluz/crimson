@@ -172,12 +172,14 @@ for (const path of ['/movie/42/testmovie', '/series/42/testshow']) {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto(path);
         const nav = page.locator('.navbar');
-        await nav.getByRole('button', { name: 'Open navigation menu' }).click();
+        const bar = nav.getByRole('navigation', { name: 'Main' });
+        await expect(bar).toHaveCSS('position', 'fixed');
         for (const [name, href] of [['Home', '/'], ['Movies', '/movie'], ['TV Series', '/series'], ['Favorites', '/favorites']]) {
             await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
         }
         await nav.getByRole('link', { name: 'Home', exact: true }).click();
         await expect(page.locator('.home-page')).toBeVisible();
-        await expect(nav.getByRole('button', { name: 'Open navigation menu' })).toBeVisible();
+        await expect(bar.getByRole('link', { name: 'Home', exact: true })).toHaveClass(/active/);
+        await expect(bar).toBeInViewport();
     });
 }

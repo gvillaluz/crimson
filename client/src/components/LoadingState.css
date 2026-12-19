@@ -21,10 +21,10 @@
     gap: .3rem;
     width: 76px;
     height: 76px;
-    border: 1px solid rgba(255, 190, 190, .2);
+    border: 1px solid var(--line);
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(229, 9, 20, .2), rgba(255,255,255,.03) 62%, transparent);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 45px rgba(229,9,20,.18);
+    background: var(--highlight);
+    box-shadow: none;
     backdrop-filter: blur(14px);
 }
 
@@ -32,7 +32,7 @@
     content: "";
     position: absolute;
     inset: 7px;
-    border: 1px solid rgba(255, 107, 107, .3);
+    border: 1px solid rgb(var(--tint) / .3);
     border-top-color: var(--accent);
     border-radius: inherit;
     animation: loading-spin 1.1s linear infinite;

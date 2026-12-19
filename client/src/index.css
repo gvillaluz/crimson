@@ -2,21 +2,34 @@
 
 :root {
   font-family: 'Inter', sans-serif;
-  color: #f7f8ff;
-  background: #080b16;
+  color: var(--ink);
+  accent-color: var(--accent);
+  background: var(--base);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --text-muted: #c0a6ad;
-  --text-soft: #ead9dd;
-  --text-on-accent: #fff8f8;
-  --accent: #ff6b6b;
-  --accent-strong: #e50914;
-  --accent-deep: #9f0712;
-  --glass: rgba(58, 24, 38, 0.62);
-  --glass-soft: rgba(255, 255, 255, 0.055);
-  --glass-border: rgba(255, 190, 190, 0.16);
-  --glass-highlight: rgba(255, 255, 255, 0.24);
+  --base-rgb: 17 17 19;
+  --surface-rgb: 43 43 49;
+  /* Ice guides browsing. Crimson marks the brand and playback. */
+  --tint: 140 203 255;
+  --accent: rgb(var(--tint));
+  --accent-deep: #62b5fa;
+  --text-on-accent: #101922;
+  --crimson: #cd1331;
+  --crimson-hover: #ae102c;
+  --on-crimson: #fffafa;
+  --ink: #faf9fb;
+  --text-soft: #e8e6eb;
+  --text-muted: #bdbcc6;
+  --base: rgb(var(--base-rgb));
+  --line: color-mix(in srgb, var(--text-muted) 24%, transparent);
+  --highlight: rgb(var(--tint) / .18);
+  --glass: rgb(var(--surface-rgb) / .6);
+  --glass-soft: rgb(255 255 255 / .05);
+  --glass-border: var(--line);
+  --glass-highlight: rgb(255 255 255 / .08);
+  --panel: rgb(var(--surface-rgb) / .55);
+  --hover: color-mix(in srgb, var(--accent) 18%, var(--base));
 }
 
 * { box-sizing: border-box; }
@@ -37,19 +50,9 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background:
-    radial-gradient(circle at 5% 0%, rgba(229, 9, 20, .22), transparent 28rem),
-    radial-gradient(circle at 95% 15%, rgba(255, 107, 107, .13), transparent 26rem),
-    #080b16;
+  background: radial-gradient(circle at 5% 0%, rgb(var(--surface-rgb) / .45), transparent 28rem), var(--base);
 }
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 100%, rgba(159, 7, 18, .12), transparent 35rem);
-}
+::selection { background: var(--accent); color: var(--text-on-accent); }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; }
 button { cursor: pointer; }
@@ -57,10 +60,11 @@ button, input, select { color: var(--text-soft); }
 h1, h2, h3, h4 { font-family: 'Inter', sans-serif; }
 
 :focus-visible {
-  outline: 2px solid #ff8b8b;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

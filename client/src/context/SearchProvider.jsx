@@ -24,7 +24,10 @@ export function SearchProvider({ children }) {
     });
     // A search made on Movies or TV Series, tagged with that page so it never leaks into the other one
     const [listSearch, setListSearch] = useState({ path: "", query: "" });
-    const clearListSearch = useCallback(() => setListSearch({ path: "", query: "" }), []);
+    const clearListSearch = useCallback(() => {
+        setSearchQuery("");
+        setListSearch({ path: "", query: "" });
+    }, []);
 
     useEffect(() => {
         localStorage.setItem("favorites", JSON.stringify(favorites));
@@ -57,6 +60,7 @@ export function SearchProvider({ children }) {
 
         // The list on this page does its own (paged) fetching for the query
         setListSearch({ path: location.pathname, query });
+        window.scrollTo({ top: 0, behavior: "instant" });
     }
 
     const value = {

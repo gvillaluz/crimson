@@ -67,13 +67,3 @@ export const HomeSkeleton = ({ label = "Loading..." }) => (
         </div>
     </main>
 );
-
-/** Placeholder for a stack of titled poster rows (Movies / TV Series pages). */
-export const RowsSkeleton = ({ count = 3, label = "Loading..." }) => (
-    <div role="status" aria-busy="true" aria-live="polite">
-        <span className="visually-hidden">{label}</span>
-        <div className="rows-skeleton-list" aria-hidden="true">
-            <SkeletonRows count={count} />
-        </div>
-    </div>
-);

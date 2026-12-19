@@ -22,7 +22,7 @@
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(255, 190, 190, .1), transparent);
+  background: linear-gradient(90deg, transparent, var(--line), transparent);
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
 

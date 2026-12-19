@@ -20,12 +20,12 @@
   align-items: center;
   gap: .55rem;
   padding: .55rem .1rem;
-  color: var(--text-soft);
+  color: var(--accent);
   border: 0;
   background: transparent;
   transition: color .2s, gap .2s;
 }
-.text-button:hover { gap: .8rem; color: #fff; }
+.text-button:hover { gap: .8rem; color: var(--ink); }
 
 /*
  * Top 10: an outlined rank numeral tucked behind the left edge of each poster
@@ -42,12 +42,12 @@
   position: relative;
   z-index: 0;
   margin-right: -.75rem;
-  color: rgba(8, 11, 22, .6);
+  color: rgb(var(--base-rgb) / .6);
   font-size: clamp(7rem, 11.5vw, 10.5rem);
   font-weight: 800;
   line-height: .74;
   letter-spacing: -.1em;
-  -webkit-text-stroke: 3px rgba(255, 255, 255, .72);
+  -webkit-text-stroke: 3px rgb(var(--tint) / .45);
   paint-order: stroke fill;
   user-select: none;
   transition: -webkit-text-stroke-color .25s;
