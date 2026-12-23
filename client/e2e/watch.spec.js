@@ -66,16 +66,19 @@ test('Home after a details failure', async ({ page }) => {
 
 test('switch both ways and reload the selected episode', async ({ page }) => {
     await page.goto('/watch/tv/42');
+    const sandbox = 'allow-scripts allow-same-origin allow-presentation';
+    await expect(frame(page)).toHaveAttribute('sandbox', sandbox + ' allow-popups');
     await page.getByText('Season 1').click();
     await page.getByText('Season 2').click();
     await page.locator('.series').nth(1).click();
     for (const n of [2, 1, 2]) {
         await server(page, n).click();
-        await expect(frame(page)).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+        await expect(frame(page)).toHaveAttribute('sandbox', n === 1 ? sandbox + ' allow-popups' : sandbox);
         await expect(frame(page)).toHaveAttribute('src', n === 2 ? /vidora.ac\/tv\/42\/2\/2/ : /vidrift.net\/embed\/tv\/42\/2\/2/);
     }
     await page.reload();
     await expect(frame(page)).toHaveAttribute('src', /vidora.ac\/tv\/42\/2\/2/);
+    await expect(frame(page)).toHaveAttribute('sandbox', sandbox);
     await goHome(page);
 });
 
@@ -86,6 +89,7 @@ test('VidLink requires approval again after switching and reload', async ({ page
     await expect(frame(page)).toHaveCount(0);
     await approve.click();
     await expect(frame(page)).toHaveAttribute('src', /vidlink.pro/);
+    expect(await frame(page).getAttribute('sandbox')).toBeNull();
     await server(page, 1).click();
     await server(page, 3).click();
     await expect(approve).toBeVisible();
