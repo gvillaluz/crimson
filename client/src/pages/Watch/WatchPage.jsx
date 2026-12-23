@@ -13,6 +13,8 @@ import EmptyState from '../../components/EmptyState';
 import { SkeletonGrid } from '../../components/Skeletons';
 import { createPlayer, getServer, SERVERS } from '../../utils/videoPlayers';
 
+const playerSandbox = 'allow-scripts allow-same-origin allow-presentation';
+
 const WatchPage = () => {
     const { id, category } = useParams();
     return <WatchTitle key={category + id} id={id} category={category} />;
@@ -43,6 +45,8 @@ const WatchTitle = ({ id, category }) => {
     const [approvedTitle, setApprovedTitle] = useState(null);
     const titleKey = `${category}/${id}`;
     const isVidLink = server.id === 'vidlink';
+    // VidRift checks for popups on interaction. Keep new tabs inside the sandbox.
+    const sandbox = server.id === 'vidrift' ? playerSandbox + ' allow-popups' : playerSandbox;
     const needsApproval = isVidLink && approvedTitle !== titleKey;
 
     const isSeries = category === 'tv' ? true : false;
@@ -429,7 +433,7 @@ const WatchTitle = ({ id, category }) => {
                                 className='video'
                                 title='Video player'
                                 src={player.src}
-                                sandbox={isVidLink ? undefined : 'allow-scripts allow-same-origin allow-presentation'}
+                                sandbox={isVidLink ? undefined : sandbox}
                                 onLoad={(event) => {
                                     reloadingRef.current = false;
                                     player.onLoad?.(event.currentTarget);
