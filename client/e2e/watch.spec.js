@@ -67,13 +67,14 @@ test('Home after a details failure', async ({ page }) => {
 
 test('switch both ways and reload the selected episode', async ({ page }) => {
     await page.goto('/watch/tv/42');
-    await expect(frame(page)).toHaveAttribute('sandbox', sandbox);
+    await expect(frame(page)).not.toHaveAttribute('sandbox');
     await page.getByText('Season 1').click();
     await page.getByText('Season 2').click();
     await page.locator('.series').nth(1).click();
     for (const n of [2, 1, 2]) {
         await server(page, n).click();
-        await expect(frame(page)).toHaveAttribute('sandbox', sandbox);
+        if (n === 1) await expect(frame(page)).not.toHaveAttribute('sandbox');
+        else await expect(frame(page)).toHaveAttribute('sandbox', sandbox);
         await expect(frame(page)).toHaveAttribute('src', n === 2 ? /vidora.ac\/tv\/42\/2\/2/ : /vidrift.net\/embed\/tv\/42\/2\/2/);
     }
     await page.reload();
@@ -115,7 +116,7 @@ test('Server 3 keeps the sandbox, validates progress and resumes a saved episode
     await server(page, 3).click();
     await expect(frame(page)).toHaveAttribute('src', src + '&progress=128');
     await server(page, 1).click();
-    await expect(frame(page)).toHaveAttribute('sandbox', sandbox);
+    await expect(frame(page)).not.toHaveAttribute('sandbox');
     await goHome(page);
 });
 

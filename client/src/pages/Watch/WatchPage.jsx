@@ -416,7 +416,7 @@ const WatchTitle = ({ id, category }) => {
                                 className='video'
                                 title='Video player'
                                 src={player.src}
-                                sandbox={playerSandbox}
+                                sandbox={server.id === 'vidrift' ? undefined : playerSandbox}
                                 onLoad={(event) => {
                                     reloadingRef.current = false;
                                     player.onLoad?.(event.currentTarget);
