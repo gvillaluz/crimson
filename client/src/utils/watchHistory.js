@@ -126,7 +126,7 @@ const toNumber = (value) => {
     return Number.isFinite(n) ? n : undefined;
 };
 
-// Vidora and VidLink wrap progress in PLAYER_EVENT. VidRift posts a flat event every five seconds.
+// Only accept the message format emitted by the matching player origin.
 export const parsePlayerMessage = (event) => {
     if (!PLAYER_ORIGINS.includes(event.origin)) return null;
 
@@ -136,9 +136,16 @@ export const parsePlayerMessage = (event) => {
     }
 
     const server = SERVERS.find(s => s.origin === event.origin);
-    const isRift = server.id === 'vidrift';
-    if (msg?.type !== (isRift ? 'vidrift:progress' : 'PLAYER_EVENT')) return null;
-    const d = isRift ? msg : msg.data;
+    let d;
+    if (server.id === 'embedheaven' && msg?.type === 'embedheaven:state') {
+        // Register and seeked messages can report a requested position before playback.
+        if (msg.mediaType === 'tv' && !(toNumber(msg.season) > 0 && toNumber(msg.episode) > 0)) return null;
+        d = { ...msg, tmdbId: msg.id, currentTime: msg.position };
+    } else if (server.id === 'vidrift' && msg?.type === 'vidrift:progress') {
+        d = msg;
+    } else if (server.id === 'vidora' && msg?.type === 'PLAYER_EVENT') {
+        d = msg.data;
+    }
     if (!d || typeof d !== 'object') return null;
 
     const time = toNumber(d.currentTime);
@@ -146,7 +153,7 @@ export const parsePlayerMessage = (event) => {
     if (!(time >= 0) || !(duration > 0)) return null;
 
     return {
-        tmdbId: server.id === 'vidlink' ? d.mtmdbId ?? d.tmdbId ?? d.id : d.tmdbId,
+        tmdbId: d.tmdbId,
         mediaType: d.mediaType,
         season: toNumber(d.season),
         episode: toNumber(d.episode),

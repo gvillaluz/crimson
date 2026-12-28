@@ -24,6 +24,7 @@ test.beforeEach(async ({ page }) => {
 
 const home = page => page.getByRole('link', { name: 'Home', exact: true });
 const frame = page => page.locator('iframe.video');
+const sandbox = 'allow-scripts allow-same-origin allow-presentation';
 const server = (page, n) => page.getByRole('button', { name: 'Server ' + n, exact: true });
 
 async function goHome(page, keyboard = false) {
@@ -66,14 +67,13 @@ test('Home after a details failure', async ({ page }) => {
 
 test('switch both ways and reload the selected episode', async ({ page }) => {
     await page.goto('/watch/tv/42');
-    const sandbox = 'allow-scripts allow-same-origin allow-presentation';
-    await expect(frame(page)).toHaveAttribute('sandbox', sandbox + ' allow-popups');
+    await expect(frame(page)).toHaveAttribute('sandbox', sandbox);
     await page.getByText('Season 1').click();
     await page.getByText('Season 2').click();
     await page.locator('.series').nth(1).click();
     for (const n of [2, 1, 2]) {
         await server(page, n).click();
-        await expect(frame(page)).toHaveAttribute('sandbox', n === 1 ? sandbox + ' allow-popups' : sandbox);
+        await expect(frame(page)).toHaveAttribute('sandbox', sandbox);
         await expect(frame(page)).toHaveAttribute('src', n === 2 ? /vidora.ac\/tv\/42\/2\/2/ : /vidrift.net\/embed\/tv\/42\/2\/2/);
     }
     await page.reload();
@@ -82,21 +82,40 @@ test('switch both ways and reload the selected episode', async ({ page }) => {
     await goHome(page);
 });
 
-test('VidLink requires approval again after switching and reload', async ({ page }) => {
-    await page.goto('/watch/movie/42');
+test('Server 3 keeps the sandbox, validates progress and resumes a saved episode', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/watch/tv/42');
     await server(page, 3).click();
-    const approve = page.getByText('Load VidLink');
-    await expect(frame(page)).toHaveCount(0);
-    await approve.click();
-    await expect(frame(page)).toHaveAttribute('src', /vidlink.pro/);
-    expect(await frame(page).getAttribute('sandbox')).toBeNull();
-    await server(page, 1).click();
-    await server(page, 3).click();
-    await expect(approve).toBeVisible();
-    await approve.click();
+    const src = 'https://player.embedheaven.st/tv/42/1/1?autoplay=1&autoSubs=1&subLang=en';
+    await expect(frame(page)).toHaveAttribute('src', src);
+    await expect(frame(page)).toHaveAttribute('sandbox', sandbox);
+    const player = frame(page).contentFrame().locator('body');
+    const send = patch => player.evaluate((_, patch) => parent.postMessage({
+        type: 'embedheaven:state', id: 42, mediaType: 'tv', season: 1, episode: 1,
+        position: 128, duration: 3000, ...patch,
+    }, '*'), patch);
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('continue_watching') || '[]')[0]?.time);
+    await send({ id: 43 });
+    await send({ episode: 2 });
+    await send({ season: 2 });
+    await send({ duration: 6000 });
+    await expect(page.getByText(/much longer than expected/)).toBeVisible();
+    expect(await saved()).toBeUndefined();
+    await send({});
+    await expect.poll(saved).toBe(128);
     await page.reload();
-    await expect(approve).toBeVisible();
-    await expect(frame(page)).toHaveCount(0);
+    await expect(frame(page)).toHaveAttribute('src', src + '&progress=128');
+    await send({ position: 15 });
+    await page.clock.fastForward(23000);
+    await expect(page.getByText('Try Server 1')).toBeVisible();
+    await send({ position: 128 });
+    await expect(page.getByText('Try Server 1')).toBeHidden();
+    await server(page, 2).click();
+    await expect(frame(page)).toHaveAttribute('src', /startAt=128/);
+    await server(page, 3).click();
+    await expect(frame(page)).toHaveAttribute('src', src + '&progress=128');
+    await server(page, 1).click();
+    await expect(frame(page)).toHaveAttribute('sandbox', sandbox);
     await goHome(page);
 });
 
@@ -148,6 +167,12 @@ test('startup delay offers a manual switch', async ({ page }) => {
     await page.clock.fastForward(23000);
     await expect(page.getByText('Try Server 2')).toBeVisible();
     await expect(server(page, 1)).toHaveAttribute('aria-pressed', 'true');
+    await page.getByText('Try Server 2').click();
+    await expect(server(page, 2)).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => localStorage.getItem('player_server'))).not.toBe('vidora');
+    await server(page, 2).click();
+    await page.reload();
+    await expect(server(page, 2)).toHaveAttribute('aria-pressed', 'true');
     await goHome(page);
 });
 

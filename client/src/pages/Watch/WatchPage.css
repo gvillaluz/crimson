@@ -126,22 +126,6 @@
   cursor: pointer;
 }
 
-/* The provider is not contacted until the viewer explicitly opts in. */
-.vidlink-warning {
-  height: 100%;
-  align-content: center;
-  justify-content: center;
-  overflow-y: auto;
-  text-align: center;
-}
-.watch-page .vidlink-warning p { flex: 0 0 100%; max-width: 55ch; text-align: center; line-height: 1.35; }
-.vidlink-warning button:last-child { background: var(--glass-soft); }
-@media (max-width: 420px) {
-  .vidlink-warning { gap: .45rem; padding: .5rem; }
-  .watch-page .vidlink-warning p { font-size: .82rem; }
-  .vidlink-warning button { padding-inline: .7rem; }
-}
-
 /* Title + details */
 .watch-page p { text-align: left; }
 .watch-info { min-width: 0; }

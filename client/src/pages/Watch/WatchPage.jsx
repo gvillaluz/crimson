@@ -42,13 +42,6 @@ const WatchTitle = ({ id, category }) => {
     });
     const server = getServer(selection);
 
-    const [approvedTitle, setApprovedTitle] = useState(null);
-    const titleKey = `${category}/${id}`;
-    const isVidLink = server.id === 'vidlink';
-    // VidRift checks for popups on interaction. Keep new tabs inside the sandbox.
-    const sandbox = server.id === 'vidrift' ? playerSandbox + ' allow-popups' : playerSandbox;
-    const needsApproval = isVidLink && approvedTitle !== titleKey;
-
     const isSeries = category === 'tv' ? true : false;
 
     const playerRef = useRef(null);
@@ -69,13 +62,13 @@ const WatchTitle = ({ id, category }) => {
     }, [server, id, category, season, episode]);
 
     useEffect(() => {
-        if (loading || loadError || needsApproval) return;
+        if (loading || loadError) return;
         // Cross-origin players don't reliably expose failures. A paused viewer can ignore this.
         startupTimer.current = setTimeout(() => {
             setNotice(current => current || 'Having trouble starting the video?');
         }, 22000);
         return () => clearTimeout(startupTimer.current);
-    }, [loading, loadError, needsApproval, player, playerAttempt]);
+    }, [loading, loadError, player, playerAttempt]);
 
     useEffect(() => {
         const loadMovieDetail = async () => {
@@ -148,6 +141,8 @@ const WatchTitle = ({ id, category }) => {
             const msg = parsePlayerMessage(event);
             if (!msg || String(msg.tmdbId) !== id || msg.mediaType !== category) return;
             if (reloadingRef.current) return;
+            if (server.id === 'embedheaven' && isSeries &&
+                (msg.season !== season || msg.episode !== episode)) return;
 
             const sameSeason = (msg.season ?? season) === season;
             const runtime = isSeries
@@ -171,15 +166,15 @@ const WatchTitle = ({ id, category }) => {
                 // Never save progress from a cut-off copy: it would overwrite the real position
                 return;
             }
+            if (!player.canSave(msg)) return;
             if (msg.time > 0) {
                 clearTimeout(startupTimer.current);
                 setNotice('');
             }
-            if (!player.canSave(msg)) return;
 
-            // VidRift already spaces updates five seconds apart. Throttle Vidora and VidLink.
+            // Vidora sends frequent updates. EmbedHeaven may only report state on interaction.
             const now = Date.now();
-            if (server.id !== 'vidrift' && !msg.ended && now - lastSavedRef.current < 5000) return;
+            if (server.id === 'vidora' && !msg.ended && now - lastSavedRef.current < 5000) return;
             lastSavedRef.current = now;
 
             recordProgress({
@@ -247,10 +242,8 @@ const WatchTitle = ({ id, category }) => {
     };
 
     const handleServerChange = (selected, remember = true) => {
-        if (selected === server) return;
-        setApprovedTitle(null);
-        setSelection(selected.id);
-        if (remember && selected.id !== 'vidlink') rememberServer(selected);
+        if (remember) rememberServer(selected);
+        if (selected !== server) setSelection(selected.id);
     };
 
     // Go to this title's details page. history -1 is unreliable here: the embedded player
@@ -416,24 +409,14 @@ const WatchTitle = ({ id, category }) => {
             <div className={`watch-layout${isSeries ? ' has-side' : ''}`}>
                 <section className='watch-main'>
                     <div className='player-frame'>
-                        {!loading && !loadError && needsApproval && (
-                            <div className="player-notice vidlink-warning">
-                                <p>VidLink requires turning off popup and redirect protection for this player. It may open ad tabs or redirect this page.</p>
-                                <button type="button" onClick={() => {
-                                    setApprovedTitle(titleKey);
-                                    rememberServer(server);
-                                }}>Load VidLink</button>
-                                <button type="button" onClick={() => handleServerChange(SERVERS[0])}>Use Server 1</button>
-                            </div>
-                        )}
-                        {!loading && !loadError && !needsApproval && (
+                        {!loading && !loadError && (
                             <iframe
                                 key={`${player.src}:${playerAttempt}`}
                                 ref={playerRef}
                                 className='video'
                                 title='Video player'
                                 src={player.src}
-                                sandbox={isVidLink ? undefined : sandbox}
+                                sandbox={playerSandbox}
                                 onLoad={(event) => {
                                     reloadingRef.current = false;
                                     player.onLoad?.(event.currentTarget);
@@ -444,7 +427,7 @@ const WatchTitle = ({ id, category }) => {
                             />
                         )}
                     </div>
-                    {notice && !needsApproval && (
+                    {notice && (
                         <div className='player-notice' role='status'>
                             <p>{notice}</p>
                             {/* Not saved as the preferred server: this copy problem is specific to this title */}

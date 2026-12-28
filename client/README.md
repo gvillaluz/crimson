@@ -1,4 +1,29 @@
-# React + Vite
+# movieStreamer
+
+## Video players
+
+VidRift is the default. Vidora is Server 2 and [EmbedHeaven](https://www.embedheaven.st/docs/) is Server 3.
+All three use the same iframe sandbox allowing scripts, same-origin access and presentation.
+EmbedHeaven requests English captions automatically. Quality and audio depend on the source.
+The player reports `embedheaven:state` with a position in seconds. The app passes a matching
+bookmark back as `progress` and uses the current episode when validating TV progress.
+
+## VidLink integration history
+
+VidLink was Server 1 and later Server 3. It refused playback under the strict sandbox and opened
+extra tabs in unrestricted tests. Its origin is no longer trusted and a saved `vidlink` preference
+falls back to VidRift.
+
+- Movies used `https://vidlink.pro/movie/{tmdbId}?autoplay=false&startAt={seconds}`.
+- TV used `https://vidlink.pro/tv/{tmdbId}/{season}/{episode}?autoplay=false&nextbutton=true&startAt={seconds}`.
+- Omit `startAt` without a matching bookmark. Resume was inconsistent and some anime lacked captions.
+- The `PLAYER_EVENT` payload nested the fields in `data`. The TMDB ID came from `mtmdbId ?? tmdbId ?? id`.
+  Other fields were `mediaType`, `season`, `episode`, `currentTime`, `duration` and `event`.
+- The former unsandboxed version required explicit **Load VidLink** approval before creating the frame.
+  A saved preference, a return from another server, a reload or a fallback could never bypass the warning.
+  Keep the current strict sandbox and recheck compatibility before considering reactivation.
+
+## React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

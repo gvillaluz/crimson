@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createPlayer, getServer, SERVERS } from "../src/utils/videoPlayers.js";
 import { isLongVideo, parsePlayerMessage, resumeGuard } from "../src/utils/watchHistory.js";
 
-const [vidrift, vidora, vidlink] = SERVERS;
+const [vidrift, vidora, embedheaven] = SERVERS;
 const show = { id: "1396", category: "tv", season: 1, episode: 2 };
 const entry = { season: 1, episode: 2, time: 301 };
 const progress = { tmdbId: "1396", mediaType: "tv", season: 1, episode: 2, currentTime: 301, duration: 3480 };
@@ -49,22 +49,22 @@ test("VidRift sets 1080p once after playback, leaving manual choices alone", () 
 });
 
 test("retired preferences fall back to VidRift without trusting old players", () => {
-    for (const [name, host] of [["vidzee", "player.vidzee.wtf"], ["vsembed", "vsembed.ru"]]) {
+    for (const [name, host] of [["vidlink", "vidlink.pro"], ["vidzee", "player.vidzee.wtf"], ["vsembed", "vsembed.ru"]]) {
         assert.equal(getServer(name).id, "vidrift");
         assert.equal(parsePlayerMessage({ origin: "https://" + host, data: { type: "PLAYER_EVENT", data: progress } }), null);
     }
     assert.equal(getServer("vidrift"), vidrift);
 });
 
-test("VidLink is third and resumes only the matching movie or episode", () => {
-    assert.equal(getServer("vidlink"), vidlink);
-    assert.equal(vidlink.label, "Server 3");
-    assert.equal(createPlayer(vidlink, show, entry).src,
-        "https://vidlink.pro/tv/1396/1/2?autoplay=false&nextbutton=true&startAt=301");
-    assert.equal(createPlayer(vidlink, { ...show, episode: 3 }, entry).src,
-        "https://vidlink.pro/tv/1396/1/3?autoplay=false&nextbutton=true");
-    assert.equal(createPlayer(vidlink, { id: 27205, category: "movie" }, { time: 67.9 }).src,
-        "https://vidlink.pro/movie/27205?autoplay=false&startAt=67");
+test("EmbedHeaven is third and resumes only the matching movie or episode", () => {
+    assert.equal(getServer("embedheaven"), embedheaven);
+    assert.equal(embedheaven.label, "Server 3");
+    assert.equal(createPlayer(embedheaven, show, entry).src,
+        "https://player.embedheaven.st/tv/1396/1/2?autoplay=1&autoSubs=1&subLang=en&progress=301");
+    assert.equal(createPlayer(embedheaven, { ...show, episode: 3 }, entry).src,
+        "https://player.embedheaven.st/tv/1396/1/3?autoplay=1&autoSubs=1&subLang=en");
+    assert.equal(createPlayer(embedheaven, { id: 27205, category: "movie" }, { time: 67.9 }).src,
+        "https://player.embedheaven.st/movie/27205?autoplay=1&autoSubs=1&subLang=en&progress=67");
 });
 
 test("Vidora embeds the saved position only for the matching episode", () => {
@@ -88,14 +88,19 @@ test("VidRift receives resume on load only for the matching episode and exact or
     ]);
 });
 
-test("both provider formats yield the same progress and reject mismatched messages", () => {
+test("all provider formats yield the same progress and reject mismatched messages", () => {
     const nested = { type: "PLAYER_EVENT", data: { ...progress, event: "timeupdate" } };
     const flat = { type: "vidrift:progress", ...progress };
     const expected = { tmdbId: "1396", mediaType: "tv", season: 1, episode: 2, time: 301, duration: 3480, ended: false };
     assert.deepEqual(parsePlayerMessage({ origin: vidora.origin, data: JSON.stringify(nested) }), expected);
-    const linkEvent = { type: "PLAYER_EVENT", data: { ...progress, tmdbId: undefined, mtmdbId: "1396" } };
-    assert.deepEqual(parsePlayerMessage({ origin: vidlink.origin, data: linkEvent }), expected);
-    assert.equal(parsePlayerMessage({ origin: vidlink.origin, data: flat }), null);
+    const state = { type: "embedheaven:state", id: "1396", mediaType: "tv", season: 1, episode: 2,
+        position: 301, duration: 3480 };
+    assert.deepEqual(parsePlayerMessage({ origin: embedheaven.origin, data: state }), expected);
+    for (const data of [flat, nested, { ...state, type: "embedheaven:seeked" },
+        { ...state, episode: undefined }, { ...state, position: -1 }]) {
+        assert.equal(parsePlayerMessage({ origin: embedheaven.origin, data }), null);
+    }
+    assert.equal(parsePlayerMessage({ origin: vidora.origin, data: state }), null);
     assert.deepEqual(parsePlayerMessage({ origin: vidrift.origin, data: flat }), expected);
     assert.equal(parsePlayerMessage({ origin: vidora.origin, data: flat }), null);
     assert.equal(parsePlayerMessage({ origin: vidrift.origin, data: nested }), null);

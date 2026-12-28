@@ -1,7 +1,7 @@
 export const SERVERS = [
     { id: 'vidrift', label: 'Server 1', origin: 'https://embed.vidrift.net' },
     { id: 'vidora', label: 'Server 2', origin: 'https://vidora.ac' },
-    { id: 'vidlink', label: 'Server 3', origin: 'https://vidlink.pro' },
+    { id: 'embedheaven', label: 'Server 3', origin: 'https://player.embedheaven.st' },
 ];
 
 export function getServer(id) {
@@ -84,10 +84,9 @@ export function createPlayer(server, { id, category, season, episode }, entry) {
         };
     }
 
-    if (server.id === 'vidlink') {
-        const options = new URLSearchParams({ autoplay: 'false' });
-        if (series) options.set('nextbutton', 'true');
-        if (time > 0) options.set('startAt', String(time));
+    if (server.id === 'embedheaven') {
+        const options = new URLSearchParams({ autoplay: '1', autoSubs: '1', subLang: 'en' });
+        if (time > 0) options.set('progress', String(time));
         return { src: `${server.origin}/${path}?${options}` };
     }
 
