@@ -25,6 +25,7 @@ test.beforeEach(async ({ page }) => {
 const home = page => page.getByRole('link', { name: 'Home', exact: true });
 const frame = page => page.locator('iframe.video');
 const sandbox = 'allow-scripts allow-same-origin allow-presentation';
+const vidriftSandbox = sandbox + ' allow-popups';
 const server = (page, n) => page.getByRole('button', { name: 'Server ' + n, exact: true });
 
 async function goHome(page, keyboard = false) {
@@ -42,6 +43,7 @@ for (const category of ['movie', 'tv']) {
             await page.setViewportSize({ width, height: 900 });
             await page.goto('/watch/' + category + '/42');
             await expect(frame(page)).toHaveAttribute('src', /^https:\/\/embed\.vidrift\.net\//);
+            await expect(frame(page)).toHaveAttribute('sandbox', vidriftSandbox);
             if (category === 'tv') await expect(page.locator('.watch-label')).toContainText('A long');
             await expect(home(page)).toBeInViewport({ ratio: 1 });
             await expect(server(page, 3)).toBeInViewport({ ratio: 1 });
@@ -67,13 +69,16 @@ test('Home after a details failure', async ({ page }) => {
 
 test('switch both ways and reload the selected episode', async ({ page }) => {
     await page.goto('/watch/tv/42');
-    await expect(frame(page)).toHaveAttribute('sandbox', sandbox);
+    const reminder = page.getByText('Server 1 may open pop-up ads.', { exact: false });
+    await expect(reminder).toBeVisible();
+    await expect(frame(page)).toHaveAttribute('sandbox', vidriftSandbox);
     await page.getByText('Season 1').click();
     await page.getByText('Season 2').click();
     await page.locator('.series').nth(1).click();
     for (const n of [2, 1, 2]) {
         await server(page, n).click();
-        await expect(frame(page)).toHaveAttribute('sandbox', sandbox);
+        await expect(frame(page)).toHaveAttribute('sandbox', n === 1 ? vidriftSandbox : sandbox);
+        await expect(reminder).toBeVisible({ visible: n === 1 });
         await expect(frame(page)).toHaveAttribute('src', n === 2 ? /vidora.ac\/tv\/42\/2\/2/ : /vidrift.net\/embed\/tv\/42\/2\/2/);
     }
     await page.reload();
@@ -115,7 +120,7 @@ test('Server 3 keeps the sandbox, validates progress and resumes a saved episode
     await server(page, 3).click();
     await expect(frame(page)).toHaveAttribute('src', src + '&progress=128');
     await server(page, 1).click();
-    await expect(frame(page)).toHaveAttribute('sandbox', sandbox);
+    await expect(frame(page)).toHaveAttribute('sandbox', vidriftSandbox);
     await goHome(page);
 });
 

@@ -14,6 +14,8 @@ import { SkeletonGrid } from '../../components/Skeletons';
 import { createPlayer, getServer, SERVERS } from '../../utils/videoPlayers';
 
 const playerSandbox = 'allow-scripts allow-same-origin allow-presentation';
+// VidRift checks for popup support on interaction. New tabs inherit the sandbox.
+const vidriftSandbox = playerSandbox + ' allow-popups';
 
 const WatchPage = () => {
     const { id, category } = useParams();
@@ -416,7 +418,7 @@ const WatchTitle = ({ id, category }) => {
                                 className='video'
                                 title='Video player'
                                 src={player.src}
-                                sandbox={playerSandbox}
+                                sandbox={server.id === 'vidrift' ? vidriftSandbox : playerSandbox}
                                 onLoad={(event) => {
                                     reloadingRef.current = false;
                                     player.onLoad?.(event.currentTarget);
@@ -427,6 +429,12 @@ const WatchTitle = ({ id, category }) => {
                             />
                         )}
                     </div>
+                    {server.id === 'vidrift' && (
+                        <p className="server-ad-reminder" role="note">
+                            <FaExclamationTriangle aria-hidden="true" />
+                            Server 1 may open pop-up ads. Close any ad tabs to keep watching.
+                        </p>
+                    )}
                     {notice && (
                         <div className='player-notice' role='status'>
                             <p>{notice}</p>

@@ -75,6 +75,17 @@
   text-overflow: ellipsis;
 }
 
+.server-ad-reminder {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: .85rem;
+  line-height: 1.45;
+}
+.server-ad-reminder svg { flex-shrink: 0; color: var(--accent); }
+
 .watch-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -377,7 +388,7 @@
 @media (max-width: 899px) {
   .watch-layout, .watch-layout.has-side { grid-template-columns: minmax(0, 1fr); }
   .watch-main { display: contents; }
-  .player-frame, .player-notice { order: 1; }
+  .player-frame, .server-ad-reminder, .player-notice { order: 1; }
   .watch-info { order: 2; }
   .watch-side { order: 3; position: static; }
   .watch-related { order: 4; }
