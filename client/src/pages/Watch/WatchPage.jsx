@@ -63,14 +63,20 @@ const WatchTitle = ({ id, category }) => {
         };
     }, [server, id, category, season, episode]);
 
+    // Approval belongs to this player only, never to the saved server preference.
+    const [approvedPlayer, setApprovedPlayer] = useState(null);
+    const needsApproval = server.id === 'vidora' && approvedPlayer !== player;
+    const sandbox = server.id === 'vidora' ? undefined
+        : server.id === 'vidrift' ? vidriftSandbox : playerSandbox;
+
     useEffect(() => {
-        if (loading || loadError) return;
+        if (loading || loadError || needsApproval) return;
         // Cross-origin players don't reliably expose failures. A paused viewer can ignore this.
         startupTimer.current = setTimeout(() => {
             setNotice(current => current || 'Having trouble starting the video?');
         }, 22000);
         return () => clearTimeout(startupTimer.current);
-    }, [loading, loadError, player, playerAttempt]);
+    }, [loading, loadError, player, playerAttempt, needsApproval]);
 
     useEffect(() => {
         const loadMovieDetail = async () => {
@@ -411,14 +417,20 @@ const WatchTitle = ({ id, category }) => {
             <div className={`watch-layout${isSeries ? ' has-side' : ''}`}>
                 <section className='watch-main'>
                     <div className='player-frame'>
-                        {!loading && !loadError && (
+                        {!loading && !loadError && needsApproval && (
+                            <div className="player-notice vidora-warning">
+                                <p>Vidora runs without sandbox protection. It may open ad tabs or redirect this page.</p>
+                                <button type="button" onClick={() => setApprovedPlayer(player)}>Load Vidora</button>
+                            </div>
+                        )}
+                        {!loading && !loadError && !needsApproval && (
                             <iframe
                                 key={`${player.src}:${playerAttempt}`}
                                 ref={playerRef}
                                 className='video'
                                 title='Video player'
                                 src={player.src}
-                                sandbox={server.id === 'vidrift' ? vidriftSandbox : playerSandbox}
+                                sandbox={sandbox}
                                 onLoad={(event) => {
                                     reloadingRef.current = false;
                                     player.onLoad?.(event.currentTarget);

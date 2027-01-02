@@ -3,9 +3,10 @@
 ## Video players
 
 VidRift is the default. Vidora is Server 2 and [EmbedHeaven](https://www.embedheaven.st/docs/) is Server 3.
-All three iframe sandboxes allow scripts, same-origin access and presentation.
-Only VidRift gets `allow-popups` for its playback check. It can open ad tabs, which inherit
-the sandbox. No server gets permission to navigate the top page.
+VidRift and EmbedHeaven are sandboxed with scripts, same-origin access and presentation.
+VidRift also gets `allow-popups` for its playback check. New tabs inherit its sandbox.
+Vidora refuses sandboxed playback. It loads without a sandbox only after **Load Vidora**
+approval for the selected title or episode. It may open ads or redirect the page.
 EmbedHeaven requests English captions automatically. Quality and audio depend on the source.
 The player reports `embedheaven:state` with a position in seconds. The app passes a matching
 bookmark back as `progress` and uses the current episode when validating TV progress.
