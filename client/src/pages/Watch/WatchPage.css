@@ -98,7 +98,7 @@
 /* Movies have no side panel: keep the player a comfortable size and centred */
 .watch-layout:not(.has-side) .watch-main { width: 100%; max-width: 1200px; margin-inline: auto; }
 
-/* The player is always an opaque, rounded 16:9 frame, so the page background never shows through */
+/* Default to a 16:9 frame. */
 .player-frame {
   position: relative;
   z-index: 1;
@@ -433,6 +433,39 @@
 @media (max-width: 480px) and (orientation: landscape) {
   /* The episode label occupies its own row. */
   .watch-page:has(.watch-label) { --header-space: 152px; }
+}
+
+/* EmbedHeaven's settings sheet reserves its first 130px for the header and tabs.
+   Give the scrollable options room, even when the phone is narrow. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .player-frame[data-provider="embedheaven"] {
+    aspect-ratio: auto;
+    height: clamp(300px, 42dvh, 380px);
+  }
+}
+
+/* Give the cross-origin menu a wider viewport without cropping the video.
+   Leave fullscreen at native size. */
+@media (max-width: 460px), (max-width: 899px) and (max-height: 390px) {
+  .player-frame[data-provider="embedheaven"] .video:not(:fullscreen) {
+    --player-scale: .8;
+    width: calc(100% / var(--player-scale));
+    height: calc(100% / var(--player-scale));
+    transform: scale(var(--player-scale));
+    transform-origin: top left;
+  }
+}
+
+@media (max-width: 369px), (max-width: 640px) and (max-height: 360px) {
+  .player-frame[data-provider="embedheaven"] .video:not(:fullscreen) { --player-scale: .7; }
+}
+
+@media (max-width: 640px) and (orientation: landscape) and (max-height: 390px) {
+  .player-frame[data-provider="embedheaven"] {
+    width: 100%;
+    aspect-ratio: auto;
+    height: calc(100dvh - var(--header-space));
+  }
 }
 
 /* Touch screens: bigger targets for the controls that sit outside the player */

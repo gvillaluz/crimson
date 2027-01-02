@@ -412,7 +412,7 @@ const WatchTitle = ({ id, category }) => {
             </div>
             <div className={`watch-layout${isSeries ? ' has-side' : ''}`}>
                 <section className='watch-main'>
-                    <div className='player-frame'>
+                    <div className='player-frame' data-provider={server.id}>
                         {!loading && !loadError && (
                             <iframe
                                 key={`${player.src}:${playerAttempt}`}

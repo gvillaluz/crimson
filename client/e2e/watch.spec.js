@@ -196,6 +196,27 @@ test('startup delay offers a manual switch', async ({ page }) => {
 
 test.describe('touch screens', () => {
     test.use({ hasTouch: true });
+    test('Server 3 keeps its settings menu usable after rotation and server switches', async ({ page }) => {
+        await page.goto('/watch/tv/42');
+        await server(page, 3).click();
+        const video = frame(page);
+        await expect(video).toHaveAttribute('src', /player\.embedheaven\.st/);
+        for (const [width, height] of [[320, 568], [390, 844], [480, 320], [568, 320], [844, 390]]) {
+            await page.setViewportSize({ width, height });
+            await expect(video).toBeInViewport({ ratio: 0.99 });
+            const menu = await video.contentFrame().locator('body').evaluate(() => [innerWidth, innerHeight]);
+            expect(menu[0]).toBeGreaterThanOrEqual(450);
+            expect(menu[1]).toBeGreaterThanOrEqual(width < height ? 370 : 235);
+            const box = await video.boundingBox();
+            expect(box.width).toBeLessThanOrEqual(width + 1);
+            expect(box.height).toBeLessThanOrEqual(height);
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+        await server(page, 1).click();
+        await expect(video).toHaveCSS('transform', 'none');
+        expect((await video.boundingBox()).height).toBeLessThan(225);
+    });
+
     for (const [width, height] of [[480, 320], [568, 320], [640, 360], [667, 375], [844, 390]]) {
         test('landscape player fits at ' + width, async ({ page }) => {
             await page.setViewportSize({ width, height });
