@@ -43,6 +43,8 @@ const WatchTitle = ({ id, category }) => {
         }
     });
     const server = getServer(selection);
+    const sandbox = server.id === 'vidora' ? undefined
+        : server.id === 'vidrift' ? vidriftSandbox : playerSandbox;
 
     const isSeries = category === 'tv' ? true : false;
 
@@ -63,20 +65,14 @@ const WatchTitle = ({ id, category }) => {
         };
     }, [server, id, category, season, episode]);
 
-    // Approval belongs to this player only, never to the saved server preference.
-    const [approvedPlayer, setApprovedPlayer] = useState(null);
-    const needsApproval = server.id === 'vidora' && approvedPlayer !== player;
-    const sandbox = server.id === 'vidora' ? undefined
-        : server.id === 'vidrift' ? vidriftSandbox : playerSandbox;
-
     useEffect(() => {
-        if (loading || loadError || needsApproval) return;
+        if (loading || loadError) return;
         // Cross-origin players don't reliably expose failures. A paused viewer can ignore this.
         startupTimer.current = setTimeout(() => {
             setNotice(current => current || 'Having trouble starting the video?');
         }, 22000);
         return () => clearTimeout(startupTimer.current);
-    }, [loading, loadError, player, playerAttempt, needsApproval]);
+    }, [loading, loadError, player, playerAttempt]);
 
     useEffect(() => {
         const loadMovieDetail = async () => {
@@ -417,13 +413,7 @@ const WatchTitle = ({ id, category }) => {
             <div className={`watch-layout${isSeries ? ' has-side' : ''}`}>
                 <section className='watch-main'>
                     <div className='player-frame'>
-                        {!loading && !loadError && needsApproval && (
-                            <div className="player-notice vidora-warning">
-                                <p>Vidora runs without sandbox protection. It may open ad tabs or redirect this page.</p>
-                                <button type="button" onClick={() => setApprovedPlayer(player)}>Load Vidora</button>
-                            </div>
-                        )}
-                        {!loading && !loadError && !needsApproval && (
+                        {!loading && !loadError && (
                             <iframe
                                 key={`${player.src}:${playerAttempt}`}
                                 ref={playerRef}
@@ -441,10 +431,10 @@ const WatchTitle = ({ id, category }) => {
                             />
                         )}
                     </div>
-                    {server.id === 'vidrift' && (
+                    {(server.id === 'vidrift' || server.id === 'vidora') && (
                         <p className="server-ad-reminder" role="note">
                             <FaExclamationTriangle aria-hidden="true" />
-                            Server 1 may open pop-up ads. Close any ad tabs to keep watching.
+                            {server.label} may open pop-up ads. Close any ad tabs to keep watching.
                         </p>
                     )}
                     {notice && (

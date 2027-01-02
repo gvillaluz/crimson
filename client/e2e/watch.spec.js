@@ -28,10 +28,9 @@ const sandbox = 'allow-scripts allow-same-origin allow-presentation';
 const vidriftSandbox = sandbox + ' allow-popups';
 const server = (page, n) => page.getByRole('button', { name: 'Server ' + n, exact: true });
 
-async function approveVidora(page) {
-    await expect(page.getByText(/without sandbox protection/)).toBeVisible();
-    await expect(frame(page)).toHaveCount(0);
-    await page.getByRole('button', { name: 'Load Vidora' }).click();
+async function expectVidora(page) {
+    await expect(page.getByText(/Server 2 may open pop-up ads/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Load Vidora' })).toHaveCount(0);
     await expect(frame(page)).toHaveAttribute('src', /vidora\.ac\//);
     expect(await frame(page).getAttribute('sandbox')).toBeNull();
 }
@@ -85,13 +84,13 @@ test('switch both ways and reload the selected episode', async ({ page }) => {
     await page.locator('.series').nth(1).click();
     for (const n of [2, 1, 2]) {
         await server(page, n).click();
-        if (n === 2) await approveVidora(page);
+        if (n === 2) await expectVidora(page);
         else await expect(frame(page)).toHaveAttribute('sandbox', vidriftSandbox);
         await expect(reminder).toBeVisible({ visible: n === 1 });
         await expect(frame(page)).toHaveAttribute('src', n === 2 ? /vidora.ac\/tv\/42\/2\/2/ : /vidrift.net\/embed\/tv\/42\/2\/2/);
     }
     await page.reload();
-    await approveVidora(page);
+    await expectVidora(page);
     await expect(frame(page)).toHaveAttribute('src', /vidora.ac\/tv\/42\/2\/2/);
     await goHome(page);
 });
@@ -125,7 +124,7 @@ test('Server 3 keeps the sandbox, validates progress and resumes a saved episode
     await send({ position: 128 });
     await expect(page.getByText('Try Server 1')).toBeHidden();
     await server(page, 2).click();
-    await approveVidora(page);
+    await expectVidora(page);
     await expect(frame(page)).toHaveAttribute('src', /startAt=128/);
     await server(page, 3).click();
     await expect(frame(page)).toHaveAttribute('src', src + '&progress=128');
@@ -157,7 +156,7 @@ test('continue watching survives Home and ignores premature progress', async ({ 
     await page.getByRole('link', { name: /Continue watching Test Movie.*10%/ }).click();
     await progress(page, { currentTime: 15 });
     await server(page, 2).click();
-    await approveVidora(page);
+    await expectVidora(page);
     await expect(frame(page)).toHaveAttribute('src', /startAt=600/);
     await goHome(page);
 });
@@ -169,7 +168,7 @@ test('wrong title and suspicious duration cannot write progress', async ({ page 
     await expect(page.getByText(/much longer than expected/)).toBeVisible();
     await expect(server(page, 1)).toHaveAttribute('aria-pressed', 'true');
     await page.getByText('Try Server 2').click();
-    await approveVidora(page);
+    await expectVidora(page);
     await page.reload();
     await expect(frame(page)).toHaveAttribute('src', /vidrift.net/);
     await goHome(page);
@@ -184,9 +183,9 @@ test('startup delay offers a manual switch', async ({ page }) => {
     await expect(page.getByText('Try Server 2')).toBeVisible();
     await expect(server(page, 1)).toHaveAttribute('aria-pressed', 'true');
     await page.getByText('Try Server 2').click();
+    await expectVidora(page);
     await page.clock.fastForward(23000);
-    await expect(page.getByText('Try Server 1')).toBeHidden();
-    await approveVidora(page);
+    await expect(page.getByText('Try Server 1')).toBeVisible();
     await expect(server(page, 2)).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => localStorage.getItem('player_server'))).not.toBe('vidora');
     await server(page, 2).click();

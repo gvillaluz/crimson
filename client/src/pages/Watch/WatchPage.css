@@ -137,16 +137,6 @@
   cursor: pointer;
 }
 
-.player-frame .vidora-warning {
-  height: 100%;
-  overflow: auto;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  justify-content: safe center;
-  border: 0;
-}
-.watch-page .vidora-warning p { flex: none; max-width: 42ch; text-align: center; }
-
 /* Title + details */
 .watch-page p { text-align: left; }
 .watch-info { min-width: 0; }
